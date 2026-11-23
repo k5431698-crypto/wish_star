@@ -712,6 +712,7 @@
   let down = null;
   const ptrs = new Map();            // 화면에 닿아 있는 손가락들 (두 손가락이면 확대·축소)
   let pinchD = 0;
+  let tp = null;                     // 폰 핀치 상태
   const DIST_MIN = 2.6, DIST_MAX = 34;
   const zoomBy = (k) => { camDist = Math.min(DIST_MAX, Math.max(DIST_MIN, camDist * k)); };
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoomBy(Math.exp(e.deltaY * 0.0012)); hint.classList.add('off'); }, { passive: false });
@@ -722,12 +723,7 @@
   });
   canvas.addEventListener('pointermove', (e) => {
     if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (ptrs.size >= 2) {                       // 핀치: 벌리면 가까이, 오므리면 멀리
-      const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (!tp && pinchD > 0 && d > 0) zoomBy(pinchD / d);
-      pinchD = d;
-      return;
-    }
+    if (tp || ptrs.size >= 2) return;           // 핀치 중에는 돌리지 않음 (확대는 아래 터치 처리)
     if (!down) return;
     if (!down.drag && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) down.drag = true;
     if (down.drag) {
@@ -740,7 +736,6 @@
   canvas.addEventListener('pointercancel', (e) => { endPtr(e); if (!ptrs.size) down = null; });
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, (e) => e.preventDefault(), { passive: false }));   // 아이폰 기본 확대(튕겨 돌아옴) 막기
   // 폰 핀치: 터치 이벤트로 직접 처리 (처음 간격 대비 현재 간격으로 거리를 정함 → 중간에 이벤트가 끊겨도 튕기지 않음)
-  let tp = null;
   const tdist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   canvas.addEventListener('touchstart', (e) => { if (e.touches.length === 2) { tp = { d: tdist(e.touches), z: camDist }; if (down) down.drag = true; } }, { passive: false });
   canvas.addEventListener('touchmove', (e) => {
@@ -752,7 +747,7 @@
       hint.classList.add('off');
     }
   }, { passive: false });
-  const tend = (e) => { if (e.touches.length < 2) tp = null; };
+  const tend = (e) => { if (e.touches.length < 2) tp = null; if (e.touches.length === 0) { ptrs.clear(); pinchD = 0; } };
   canvas.addEventListener('touchend', tend); canvas.addEventListener('touchcancel', tend);
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
