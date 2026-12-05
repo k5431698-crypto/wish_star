@@ -256,17 +256,28 @@ async function startPlayer(j) {
     if (t < 0) return show("rv0", () => `<div class="screen center"><div style="font-size:18px;font-weight:700;color:#ddd6fe">ROUND ${st.round} 결과 발표!</div><div style="font-size:60px">🏆</div><div style="font-weight:700;color:#d4d4d8">잠시 후 시작해요…</div></div>`);
     if (t < COUNTDOWN) { const n = Math.ceil((COUNTDOWN - t) / 1000); return show("cd" + n, () => `<div class="screen center"><div style="font-size:18px;font-weight:700;color:#ddd6fe">ROUND ${st.round} 결과 발표!</div><div class="bump gold" style="font-size:160px;line-height:1;font-weight:800">${n}</div></div>`); }
     if (r.noVotes) return show("nov", () => `<div class="screen center"><div style="font-size:60px">🫥</div><div style="font-size:24px;font-weight:800">이번 라운드는 투표가 없었어요</div></div>`);
-    const co = r.winners.length > 1, showV = t >= VOTER_START, vis = showV ? Math.floor((t - VOTER_START) / VOTER_STEP) + 1 : 0;
-    const key = `rv${st.round}:${showV}:` + r.winners.map((w) => Math.min(vis, w.voters.length)).join(",");
+    const maxV = (a) => Math.max(0, ...a.map((w) => w.voters.length));
+    const secs = [{ rank: 1, items: r.winners, headAt: COUNTDOWN, vAt: VOTER_START }];
+    let end = VOTER_START + maxV(r.winners) * VOTER_STEP;
+    for (const m of (r.more || [])) { const headAt = end + 2000, vAt = headAt + 2000; secs.push({ rank: m.rank, items: m.items, headAt, vAt }); end = vAt + maxV(m.items) * VOTER_STEP; }
+    const visOf = (s) => (t >= s.vAt ? Math.floor((t - s.vAt) / VOTER_STEP) + 1 : 0);
+    const key = `rv${st.round}:` + secs.map((s) => (t >= s.headAt ? 1 : 0) + "." + s.items.map((w) => Math.min(visOf(s), w.voters.length)).join(",")).join("|");
     if (cur === key) return;
     if (burst !== "r" + st.round && t < COUNTDOWN + 4000) { burst = "r" + st.round; confetti(); } else if (burst !== "r" + st.round) burst = "r" + st.round;
     const inRound = cur && cur.startsWith("rv" + st.round + ":");
     cur = key;
-    $app.innerHTML = `<div class="scroll" style="text-align:center"><div class="${inRound ? "" : "fade-up"}"><div class="gold" style="font-size:24px;font-weight:800">🏆 ${co ? "공동 1등" : "오늘의 1등"} 🏆</div><div class="tag" style="margin-top:4px">ROUND ${st.round}</div></div>` +
-      `<div style="display:grid;gap:12px;margin-top:4px">` + r.winners.map((w) => `<div class="card ${inRound ? "" : "bump"}" style="border-color:#a3790e;background:linear-gradient(160deg,#2a2210,#171626)"><div style="font-weight:800;color:#fcd34d;font-size:${co ? 44 : 64}px;line-height:1.1">${esc(w.name)}</div><div style="font-size:20px;font-weight:700;margin-top:8px">${w.count}표 <span class="muted" style="font-size:16px">/ 총 ${r.total}표</span></div></div>`).join("") + `</div>` +
-      (!showV ? `<div class="muted" style="font-size:14px;margin-top:20px">잠시 후 이 사람을 선택한 사람들이 공개돼요 👀</div>` :
-        r.winners.map((w) => `<div style="margin-top:14px;text-align:left"><div style="text-align:center;font-size:18px;font-weight:800;margin-bottom:12px">👀 ${esc(josa(w.name))} 선택한 사람들 <span style="color:#fcd34d">(${w.count}명)</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${w.voters.slice(0, vis).map((n, i) => `<div class="pill" ${i < vis - 1 || inRound ? 'style="animation:none"' : ""}><small>${i + 1}</small>${esc(n)}</div>`).join("")}</div></div>`).join("")) + `</div>`;
-    if (showV) window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+    const medal = { 2: "🥈", 3: "🥉", 4: "🏅" };
+    const secHtml = (s) => {
+      if (t < s.headAt) return ""; const co = s.items.length > 1, vis = visOf(s), first = s.rank === 1;
+      const title = first ? `<div class="${inRound ? "" : "fade-up"}"><div class="gold" style="font-size:24px;font-weight:800">🏆 ${co ? "공동 1등" : "오늘의 1등"} 🏆</div><div class="tag" style="margin-top:4px">ROUND ${st.round}</div></div>`
+        : `<div style="font-size:22px;font-weight:800;margin-top:30px;color:#e5e4f0">${medal[s.rank]} ${co ? "공동 " : ""}${s.rank}등</div>`;
+      const cards = `<div style="display:grid;gap:12px;margin-top:8px">` + s.items.map((w) => `<div class="card ${inRound ? "" : "bump"}" style="${first ? "border-color:#a3790e;background:linear-gradient(160deg,#2a2210,#171626)" : ""}"><div style="font-weight:800;color:${first ? "#fcd34d" : "#e5e4f0"};font-size:${first ? (co ? 44 : 64) : (co ? 30 : 40)}px;line-height:1.1">${esc(w.name)}</div><div style="font-size:${first ? 20 : 17}px;font-weight:700;margin-top:6px">${w.count}표${first ? ` <span class="muted" style="font-size:16px">/ 총 ${r.total}표</span>` : ""}</div></div>`).join("") + `</div>`;
+      const voters = vis === 0 ? `<div class="muted" style="font-size:14px;margin-top:18px">잠시 후 이 ${co ? "사람들을" : "사람을"} 선택한 사람들이 공개돼요 👀</div>` :
+        s.items.map((w) => `<div style="margin-top:14px;text-align:left"><div style="text-align:center;font-size:18px;font-weight:800;margin-bottom:12px">👀 ${esc(josa(w.name))} 선택한 사람들 <span style="color:#fcd34d">(${w.count}명)</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${w.voters.slice(0, vis).map((n, i) => `<div class="pill" ${i < vis - 1 || inRound ? 'style="animation:none"' : ""}><small>${i + 1}</small>${esc(n)}</div>`).join("")}</div></div>`).join("");
+      return title + cards + voters;
+    };
+    $app.innerHTML = `<div class="scroll" style="text-align:center">` + secs.map(secHtml).join("") + `</div>`;
+    if (t >= VOTER_START) window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
   }
   render();
 }
@@ -344,7 +355,9 @@ async function startHost() {
       const tally = {}; for (const c of Object.values(voteMap())) tally[c] = (tally[c] || 0) + 1;
       const total = Object.values(tally).reduce((a, b) => a + b, 0), top = Math.max(0, ...Object.values(tally));
       const winners = total ? NAMES.filter((n) => tally[n] === top).map((n) => ({ name: n, count: top, voters: NAMES.filter((v) => voteMap()[v] === n) })) : [];
-      G.result = { winners, total, noVotes: !total }; G.revealAt = Date.now() + REVEAL_LEAD; G.phase = "revealed"; save(); publishState();
+      const more = []; const cs = [...new Set(Object.values(tally))].sort((a, b) => b - a).slice(1, 4);
+      cs.forEach((c, i) => more.push({ rank: i + 2, items: NAMES.filter((n) => tally[n] === c).map((n) => ({ name: n, count: c, voters: NAMES.filter((v) => voteMap()[v] === n) })) }));
+      G.result = { winners, more, total, noVotes: !total }; G.revealAt = Date.now() + REVEAL_LEAD; G.phase = "revealed"; save(); publishState();
     },
     resetParticipant(n) { const h = G.claims[n]; if (!h) return; delete G.claims[n]; delete devOf[h]; save(); publishState(); publishDev(h); },
     resetClaims() { const hs = Object.values(G.claims); G.claims = {}; for (const h of hs) delete devOf[h]; save(); publishState(); hs.forEach(publishDev); },
