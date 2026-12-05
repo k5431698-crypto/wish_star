@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0a14">
+<title>MT 이미지게임</title>
+<style>
+:root{--bg:#0b0a14;--panel:#171626;--btn:#2b2a3a;--purple:#a78bfa;--gold:#fbbf24;--green:#22c55e}
+*{-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:#f4f3ff;overscroll-behavior:none}
+body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;-webkit-text-size-adjust:100%;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font-family:inherit}
+#app{max-width:520px;margin:0 auto}
+.screen{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 12px max(8px,env(safe-area-inset-bottom))}
+.scroll{min-height:100dvh;padding:16px 14px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.center{align-items:center;justify-content:center;text-align:center;gap:18px;padding-left:16px;padding-right:16px}
+.title{font-size:24px;font-weight:800}.sub{font-size:15px;color:#ddd6fe;font-weight:600;margin-top:4px}
+.tag{font-size:13px;font-weight:800;letter-spacing:.25em;color:#c4b5fd;text-align:center}
+.grid{display:grid;height:100%;gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.name-btn{position:relative;display:flex;align-items:center;justify-content:center;border:2px solid transparent;border-radius:14px;background:var(--btn);color:#e5e4f0;font-weight:800;letter-spacing:-.02em;font-size:clamp(16px,5.4vw,26px);min-width:0;min-height:0;padding:0;cursor:pointer;transition:transform .12s}
+.name-btn:active{transform:scale(.95)}
+.name-btn.selected{background:linear-gradient(160deg,#c4b5fd,#a78bfa 60%,#8b5cf6);color:#1a0b3b;border-color:#fff;box-shadow:0 0 0 2px rgba(167,139,250,.5),0 6px 22px rgba(167,139,250,.55);animation:pop .28s cubic-bezier(.3,1.6,.5,1)}
+.name-btn.selected::after{content:"✓";position:absolute;top:2px;right:6px;font-size:13px;font-weight:900;color:#5b21b6}
+.name-btn.taken{background:#181722;color:#5d5b72}
+@keyframes pop{0%{transform:scale(.88)}100%{transform:scale(1)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes bump{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+@keyframes glow{0%,100%{text-shadow:0 0 18px rgba(251,191,36,.6)}50%{text-shadow:0 0 42px rgba(251,191,36,1)}}
+.fade-up{animation:fadeUp .45s ease both}.bump{animation:bump .55s cubic-bezier(.3,1.5,.5,1) both}.gold{color:var(--gold);animation:glow 1.6s ease-in-out infinite}
+.btn{width:100%;border:0;border-radius:16px;padding:16px 12px;font-size:19px;font-weight:800;color:#fff;background:linear-gradient(135deg,#8b5cf6,#6d28d9);box-shadow:0 6px 18px rgba(109,40,217,.45);cursor:pointer}
+.btn:disabled{background:#2b2a3a;color:#6d6b82;box-shadow:none;cursor:not-allowed}
+.btn.big{padding:24px 12px;font-size:23px}.btn.green{background:linear-gradient(135deg,#22c55e,#15803d)}.btn.red{background:linear-gradient(135deg,#ef4444,#b91c1c)}.btn.gold{background:linear-gradient(135deg,#fbbf24,#d97706);color:#2b1600;animation:none;text-shadow:none}
+.ghost{border:1px solid #3a3950;background:transparent;color:#cfcde6;border-radius:14px;padding:12px 14px;font-weight:700;font-size:16px;cursor:pointer}
+.card{background:var(--panel);border:1px solid #26253a;border-radius:18px;padding:14px}
+.bar{height:14px;border-radius:99px;background:#26253a;overflow:hidden}.bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7c3aed,#c4b5fd);transition:width .5s}
+.modal-back{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:24px;z-index:50}
+.modal{background:#1d1c2e;border:1px solid #3a3950;border-radius:22px;padding:24px 20px;width:100%;max-width:360px;text-align:center;animation:fadeUp .25s both}
+.pill{background:#24233a;border:1px solid #36345a;border-radius:12px;padding:10px 6px;text-align:center;font-weight:800;font-size:19px;animation:bump .5s cubic-bezier(.3,1.5,.5,1) both}
+.pill small{color:#6b6990;font-size:12px;margin-right:4px}
+.banner{position:fixed;top:0;left:0;right:0;z-index:60;background:#b45309;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:6px}
+.muted{color:#a09fb8}.warn{color:#fcd34d;font-weight:700}.ok{color:#4ade80}
+.row{display:flex;gap:10px}.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:6px 12px;border-radius:12px;background:#2b2a3a;font-weight:700}
+.linkbox{background:#0f0e1a;border:1px dashed #4b4a68;border-radius:12px;padding:10px;font-size:12px;word-break:break-all;user-select:text;-webkit-user-select:text;color:#c4b5fd}
+.pbtn{border-radius:12px;padding:12px 4px;font-size:15px;font-weight:700;border:1px solid #4b4a68;color:#fff;cursor:pointer}
+canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="banner"></div>
+<div id="app"></div>
+<canvas id="cf"></canvas>
+<script src="mqtt.min.js"></script>
+<script>
+"use strict";
+/* ===================== 공통 ===================== */
+const NAMES = "권세연 김민경 김민지 김유진 김윤배 김지우 김진우 김현서 김희담 박유진 배세운 배진원 배혜원 백신우 손건희 송민아 송혜민 오민교 오제혁 옥원주 윤수빈 이승현 이인석 이재용 이제형 이현규 전정수 진휘 차세라 차현철 홍성표 황광윤".split(" ");
+if (NAMES.length !== 32 || new Set(NAMES).size !== 32) throw new Error("명단 오류");
+const TOTAL = NAMES.length;
+const COUNTDOWN = 3000, WINNER_HOLD = 3000, VOTER_START = COUNTDOWN + WINNER_HOLD, VOTER_STEP = 1000, REVEAL_LEAD = 1500;
+const BROKERS = ["wss://broker.hivemq.com:8884/mqtt", "wss://broker.emqx.io:8084/mqtt", "wss://test.mosquitto.org:8081/mqtt"];
+
+const $app = document.getElementById("app");
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const te = new TextEncoder(), td = new TextDecoder();
+const b64 = {
+  en: (buf) => { let s = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); },
+  de: (s) => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; const b = atob(s); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; },
+};
+const subtle = crypto.subtle;
+const randHex = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => x.toString(16).padStart(2, "0")).join("");
+async function sha(s) { return Array.from(new Uint8Array(await subtle.digest("SHA-256", te.encode(s))), (x) => x.toString(16).padStart(2, "0")).join(""); }
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+function setBanner(t) { document.getElementById("banner").innerHTML = t ? `<div class="banner">${esc(t)}</div>` : ""; }
+const josa = (n) => { const c = n.charCodeAt(n.length - 1) - 0xac00; return n + (c >= 0 && c % 28 ? "을" : "를"); };
+function eqArr(a, b) { return a.length === b.length && a.every((x, i) => x === b[i]); }
+
+/* ---- 암호: 참가자→MC 는 MC 공개키로 암호화(ECDH+AES-GCM), MC→참가자 는 ECDSA 서명 ---- */
+const ECDH = { name: "ECDH", namedCurve: "P-256" }, ECDSA = { name: "ECDSA", namedCurve: "P-256" };
+async function encryptTo(hostEcdhRaw, obj) {
+  const eph = await subtle.generateKey(ECDH, true, ["deriveKey"]);
+  const pub = await subtle.importKey("raw", hostEcdhRaw, ECDH, false, []);
+  const key = await subtle.deriveKey({ name: "ECDH", public: pub }, eph.privateKey, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await subtle.encrypt({ name: "AES-GCM", iv }, key, te.encode(JSON.stringify(obj)));
+  return JSON.stringify({ k: b64.en(await subtle.exportKey("raw", eph.publicKey)), i: b64.en(iv), c: b64.en(ct) });
+}
+async function decryptWith(hostEcdhPriv, text) {
+  const m = JSON.parse(text);
+  const pub = await subtle.importKey("raw", b64.de(m.k), ECDH, false, []);
+  const key = await subtle.deriveKey({ name: "ECDH", public: pub }, hostEcdhPriv, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  return JSON.parse(td.decode(await subtle.decrypt({ name: "AES-GCM", iv: b64.de(m.i) }, key, b64.de(m.c))));
+}
+async function signObj(priv, obj) { const p = JSON.stringify(obj); const s = await subtle.sign({ name: "ECDSA", hash: "SHA-256" }, priv, te.encode(p)); return JSON.stringify({ p, s: b64.en(s) }); }
+async function verifyObj(pub, text) {
+  try { const m = JSON.parse(text); const ok = await subtle.verify({ name: "ECDSA", hash: "SHA-256" }, pub, b64.de(m.s), te.encode(m.p)); return ok ? JSON.parse(m.p) : null; } catch { return null; }
+}
+
+/* ---- MQTT 연결 (여러 중계서버 중 되는 것 사용) ---- */
+function connectBroker(url, onMsg, onState) {
+  const c = mqtt.connect(url, { clientId: "mt_" + randHex(8), clean: true, reconnectPeriod: 1500, connectTimeout: 8000, keepalive: 20, resubscribe: true });
+  c.on("connect", () => onState(true)); c.on("close", () => onState(false)); c.on("offline", () => onState(false)); c.on("error", () => {});
+  c.on("message", (t, p) => onMsg(t, p.toString()));
+  return c;
+}
+function parseBroker(b) { if (b == null || b === "") return null; if (/^\d$/.test(b)) return BROKERS[+b] || null; if (b.startsWith("u:")) return decodeURIComponent(b.slice(2)); return null; }
+function waitConnect(url, ms = 7000) {
+  return new Promise((res) => {
+    let done = false; const c = mqtt.connect(url, { clientId: "mt_" + randHex(8), reconnectPeriod: 0, connectTimeout: ms });
+    const fin = (ok) => { if (done) return; done = true; try { c.end(true); } catch {} res(ok); };
+    c.on("connect", () => fin(true)); c.on("error", () => fin(false)); c.on("close", () => fin(false)); setTimeout(() => fin(false), ms + 500);
+  });
+}
+
+/* ---- 격자 (4열 x 8행, 낮은 화면이면 16명씩 2페이지) ---- */
+function buildGrid(host, o) {
+  const people = o.people || NAMES; let page = 0, paged = false;
+  host.innerHTML = `<div style="display:flex;flex-direction:column;flex:1;min-height:0;gap:8px"><div class="row tabs" style="display:none"></div><div class="gwrap" style="flex:1;min-height:0"></div></div>`;
+  const tabs = host.querySelector(".tabs"), wrap = host.querySelector(".gwrap");
+  tabs.innerHTML = ["1~16명", "17~32명"].map((t, i) => `<button class="ghost" data-p="${i}" style="flex:1">${t}</button>`).join("");
+  tabs.onclick = (e) => { const b = e.target.closest("button"); if (b) { page = +b.dataset.p; draw(); } };
+  function draw() {
+    const view = paged ? people.slice(page * 16, page * 16 + 16) : people;
+    tabs.style.display = paged ? "flex" : "none";
+    tabs.querySelectorAll("button").forEach((b) => { const on = +b.dataset.p === page; b.style.background = on ? "#7c3aed" : ""; b.style.color = on ? "#fff" : ""; });
+    wrap.innerHTML = `<div class="grid" style="grid-template-rows:repeat(${Math.ceil(view.length / 4)},minmax(0,1fr))">` + view.map((n) => {
+      const cls = (o.selected() === n ? " selected" : "") + (o.taken && o.taken(n) ? " taken" : "");
+      return `<button class="name-btn${cls}" data-n="${esc(n)}">${esc(n)}</button>`; }).join("") + "</div>";
+  }
+  wrap.onclick = (e) => { const b = e.target.closest(".name-btn"); if (b) o.onPick(b.dataset.n); };
+  function measure() { const h = wrap.clientHeight; if (!h) return; const rows = 8, rowH = (h - 6 * (rows - 1)) / rows; const np = rowH < 44; if (np !== paged) { paged = np; draw(); } }
+  draw(); requestAnimationFrame(measure);
+  const ro = new ResizeObserver(measure); ro.observe(wrap);
+  return { redraw: () => { if (paged && o.selected()) { const i = people.indexOf(o.selected()); page = i < 16 ? 0 : 1; } draw(); }, destroy: () => ro.disconnect() };
+}
+function pick(sel, p) { return sel; }
+
+/* ---- 폭죽 ---- */
+let cfRaf = 0;
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = document.getElementById("cf"), ctx = c.getContext("2d"), dpr = Math.min(devicePixelRatio || 1, 2);
+  c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+  const colors = ["#fbbf24", "#a78bfa", "#f472b6", "#34d399", "#60a5fa", "#fff"];
+  const mk = (x, d) => Array.from({ length: 70 }, () => ({ x, y: innerHeight * .75, vx: d * (2 + Math.random() * 7) + (Math.random() - .5) * 3, vy: -(9 + Math.random() * 11), s: 5 + Math.random() * 7, r: Math.random() * 6, vr: (Math.random() - .5) * .4, col: colors[(Math.random() * 6) | 0] }));
+  let ps = [...mk(innerWidth * .12, 1), ...mk(innerWidth * .88, -1), ...mk(innerWidth * .5, 0)]; const t0 = performance.now(); cancelAnimationFrame(cfRaf);
+  const tick = (t) => { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (const p of ps) { p.vy += .32; p.x += p.vx; p.y += p.vy; p.vx *= .992; p.r += p.vr; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.col; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore(); }
+    ps = ps.filter((p) => p.y < innerHeight + 30); if (ps.length && t - t0 < 6000) cfRaf = requestAnimationFrame(tick); else ctx.clearRect(0, 0, innerWidth, innerHeight); };
+  cfRaf = requestAnimationFrame(tick);
+}
+
+/* ===================== 시작: 역할 결정 ===================== */
+const H = location.hash;
+if (H.startsWith("#host")) startHost();
+else {
+  let j = (H.match(/^#j=([^&]+)/) || [])[1];
+  if (j) store.set("mtlive.join", j); else j = store.get("mtlive.join");
+  if (j) startPlayer(j); else $app.innerHTML = `<div class="screen center"><div style="font-size:54px">🎉</div><div class="title">MT 이미지게임</div><div class="muted">MC가 단톡방에 올린 <b>참가 링크</b>를 눌러 들어오세요.</div></div>`;
+}
+
+/* ===================== 참가자 ===================== */
+async function startPlayer(j) {
+  const [topic, ecdhPubB, ecdsaPubB, bsel] = j.split(".");
+  const url = parseBroker(decodeURIComponent(bsel || ""));
+  if (!topic || !ecdhPubB || !ecdsaPubB || !url) { $app.innerHTML = `<div class="screen center"><div class="title">링크가 올바르지 않아요</div><div class="muted">MC에게 링크를 다시 받아주세요.</div></div>`; return; }
+  const hostEcdh = b64.de(ecdhPubB);
+  const sigPub = await subtle.importKey("raw", b64.de(ecdsaPubB), ECDSA, false, ["verify"]);
+  let dev = store.get("mtlive.dev"); if (!dev) { dev = randHex(16); store.set("mtlive.dev", dev); }
+  const devShort = (await sha(dev)).slice(0, 16);
+  const P = `mtlive/${topic}/`;
+  const S = { st: null, me: undefined, offset: null, hbAt: 0, conn: false, sel: null, pendingVote: null, pendingJoin: null, msg: "", started: Date.now(), grid: null, key: "", sentOnce: false };
+
+  const client = connectBroker(url, async (t, text) => {
+    const o = await verifyObj(sigPub, text); if (!o) return;
+    if (t === P + "state") { if (!S.st || o.seq >= S.st.seq) S.st = o; }
+    else if (t === P + "hb") { S.offset = o.now - Date.now(); S.hbAt = Date.now(); }
+    else if (t === P + "to/" + devShort) { S.me = o; if (S.pendingJoin && o.name) S.pendingJoin = null; if (S.pendingJoin && o.error) { S.msg = o.error === "taken" ? `${S.pendingJoin}님은 이미 다른 기기에서 입장했어요.\nMC에게 "접속 초기화"를 요청해주세요.` : o.error === "device_used" ? `이 폰은 이미 ${o.name}님으로 입장했어요.` : ""; S.pendingJoin = null; }
+      if (S.pendingVote && o.voted && o.round === S.pendingVote.round) S.pendingVote = null; }
+    render();
+  }, (ok) => { S.conn = ok; if (ok) { client.subscribe([P + "state", P + "hb", P + "to/" + devShort], { qos: 1 }); } render(); });
+
+  async function send(obj) { if (!client.connected) return; client.publish(P + "up", await encryptTo(hostEcdh, { ...obj, dev }), { qos: 1 }); }
+  // 확인(ack)을 받을 때까지 재전송 + 10초마다 접속 신호
+  setInterval(() => {
+    if (S.pendingJoin) send({ t: "join", name: S.pendingJoin });
+    if (S.pendingVote) send({ t: "vote", round: S.pendingVote.round, cand: S.pendingVote.cand });
+  }, 2500);
+  setInterval(() => { if (S.me && S.me.name) send({ t: "ping" }); }, 10000);
+  setInterval(() => render(true), 300);
+
+  function hostAlive() { return Date.now() - S.hbAt < 9000; }
+  function render(tick) {
+    setBanner(!S.conn ? "📡 연결 확인 중… 잠시만 기다려주세요" : (S.hbAt && !hostAlive() ? "📡 MC 연결 확인 중…" : ""));
+    const st = S.st;
+    if (!st) { if (tick) return show("splash", () => `<div class="screen center"><div style="font-size:54px">🎉</div><div class="title">MT 이미지게임</div><div class="muted">${S.conn ? (Date.now() - S.started > 6000 ? "MC 화면이 아직 열리지 않았어요.<br>잠시 후 자동으로 연결돼요" : "불러오는 중…") : "연결 중…"}</div></div>`); }
+    if (!st) return;
+    if (S.me === undefined && Date.now() - S.started < 3500) return show("splash2", () => `<div class="screen center"><div class="muted">불러오는 중…</div></div>`);
+    const me = S.me && S.me.name ? S.me : null;
+    if (!me) return renderJoin(st);
+    const voted = (S.me.voted && S.me.round === st.round) || false;
+    if (st.phase === "lobby") return show("lobby", () => `<div class="screen center"><div style="font-size:60px">🎉</div><div class="title">MT 이미지게임</div><div class="card" style="width:100%"><div class="muted" style="font-size:14px">입장 완료</div><div style="font-size:32px;font-weight:800;color:#c4b5fd;margin-top:4px">${esc(me.name)}님</div></div><div style="font-size:18px;font-weight:700">MC가 게임을 시작하기를<br>기다리고 있어요 ✨</div><div class="muted" id="joined">현재 입장 ${st.claimed.length} / ${TOTAL}명</div></div>`, () => { const e = document.getElementById("joined"); if (e) e.textContent = `현재 입장 ${st.claimed.length} / ${TOTAL}명`; });
+    if (st.phase === "voting") return voted ? renderVoted(st) : renderVote(st);
+    if (st.phase === "closed") return renderClosed(st);
+    return renderReveal(st);
+  }
+  let cur = null;
+  function show(key, html, update) { if (cur === key) { if (update) update(); return; } cur = key; $app.innerHTML = html(); window.scrollTo(0, 0); }
+
+  function renderJoin(st) {
+    const k = "join"; const first = cur !== k;
+    show(k, () => `<div class="screen" style="padding-top:12px"><div style="text-align:center;padding:6px 0"><div class="title">🎉 MT 이미지게임</div><div class="sub">본인 이름을 선택해주세요!</div></div><div id="g" style="display:flex;flex-direction:column;flex:1;min-height:0"></div><div id="jm" style="text-align:center;font-size:13px;padding:8px 0;min-height:44px;white-space:pre-line"></div><div id="md"></div></div>`);
+    if (first) S.grid = buildGrid(document.getElementById("g"), { selected: () => null, taken: (n) => S.st.claimed.includes(n), onPick: (n) => {
+      if (S.st.claimed.includes(n)) { S.msg = `${n}님은 이미 입장했어요.\n본인이 맞는데 입장이 안 되면 MC에게 "접속 초기화"를 요청해주세요.`; return render(); }
+      S.msg = ""; document.getElementById("md").innerHTML = `<div class="modal-back"><div class="modal"><div class="title" style="font-size:30px">${esc(n)}</div><div style="font-size:18px;margin:8px 0 22px">${esc(n)}님으로 입장하시겠습니까?</div><div class="row"><button class="ghost" id="no" style="flex:1;padding:16px">취소</button><button class="btn" id="yes" style="flex:1.4">입장하기</button></div></div></div>`;
+      document.getElementById("no").onclick = () => { document.getElementById("md").innerHTML = ""; };
+      document.getElementById("yes").onclick = () => { S.pendingJoin = n; S.msg = "입장 중…"; document.getElementById("md").innerHTML = ""; send({ t: "join", name: n }); render(); }; } });
+    else S.grid.redraw(); // 다른 사람이 입장하면 회색 처리 갱신
+    const jm = document.getElementById("jm"); if (jm) jm.innerHTML = S.msg ? `<span class="warn">${esc(S.msg)}</span>` : `<span class="muted" style="color:#6d6b82">회색으로 어두워진 이름은 이미 입장한 사람이에요</span>`;
+  }
+
+  function renderVote(st) {
+    const k = "vote" + st.round;
+    if (cur !== k) { S.sel = null; S.msg = ""; }
+    show(k, () => `<div class="screen" style="padding-top:8px;padding-bottom:8px"><div style="text-align:center;padding-bottom:8px"><div class="tag">ROUND ${st.round}</div><div style="font-size:17px;font-weight:700;margin-top:2px">MC의 질문을 듣고 한 명을 선택하세요!</div></div><div id="g" style="display:flex;flex-direction:column;flex:1;min-height:0"></div><div style="padding-top:8px"><div id="selbox" style="height:44px;display:flex;align-items:center;justify-content:center;gap:8px"></div><div id="err" class="warn" style="text-align:center;font-size:14px"></div><button class="btn" id="go" disabled>투표 확정하기</button><div class="muted" style="text-align:center;font-size:11px;padding-top:4px">확정하면 바꿀 수 없어요 · 투표는 익명이에요</div></div></div>`);
+    if (!S.grid || !document.getElementById("g").firstChild) {
+      S.grid = buildGrid(document.getElementById("g"), { selected: () => S.sel, onPick: (n) => { if (S.pendingVote) return; S.sel = n; S.grid.redraw(); upd(); } });
+      document.getElementById("go").onclick = () => { if (!S.sel || S.pendingVote) return; S.pendingVote = { round: st.round, cand: S.sel }; S.msg = ""; send({ t: "vote", round: st.round, cand: S.sel }); upd(); };
+    }
+    function upd() {
+      const go = document.getElementById("go"), sb = document.getElementById("selbox"); if (!go) return;
+      sb.innerHTML = S.sel ? `<span class="ok" style="font-size:18px;font-weight:800">✅ 선택한 사람</span><span class="bump" style="font-size:28px;font-weight:800;color:#ddd6fe">${esc(S.sel)}</span>` : `<span class="muted" style="font-size:15px">이름을 눌러 선택하세요 (확정 전까진 바꿀 수 있어요)</span>`;
+      go.disabled = !S.sel || !!S.pendingVote; go.textContent = S.pendingVote ? "저장 중…" : S.sel ? `${S.sel}에게 투표 확정하기` : "투표 확정하기";
+    }
+    upd();
+  }
+  function renderVoted(st) {
+    S.sel = null; S.pendingVote = null;
+    show("voted" + st.round, () => `<div class="screen center"><div class="tag">ROUND ${st.round}</div><div class="bump" style="width:112px;height:112px;border-radius:50%;display:grid;place-items:center;font-size:60px;background:rgba(34,197,94,.15);border:3px solid #22c55e">✅</div><div><div style="font-size:38px;font-weight:800;color:#4ade80">투표 완료!</div><div style="font-size:16px;margin-top:8px;color:#d4d4d8">다른 참가자들의 투표를<br>기다리고 있어요.</div></div><div style="width:100%"><div id="pt" style="font-size:18px;font-weight:700;margin-bottom:8px"></div><div class="bar"><i id="pb"></i></div></div></div>`);
+    document.getElementById("pt").textContent = `현재 ${st.voted} / ${TOTAL}명 투표 완료`; document.getElementById("pb").style.width = (st.voted / TOTAL * 100) + "%";
+  }
+  function renderClosed(st) {
+    const all = st.voted >= TOTAL;
+    show("closed" + st.round, () => `<div class="screen center"><div class="tag">ROUND ${st.round}</div><div class="bump" style="font-size:72px">${all ? "🎉" : "⏰"}</div><div style="font-size:30px;font-weight:800;line-height:1.3">${all ? "🎉 전원 투표 완료! 🎉" : "투표가 마감됐어요!"}</div><div style="font-size:20px;font-weight:700;color:#ddd6fe">결과 발표를 기다려주세요!</div><div class="muted">${st.voted} / ${TOTAL}명 참여</div></div>`);
+  }
+  let burst = "";
+  function renderReveal(st) {
+    if (S.offset == null) return show("rv-wait", () => `<div class="screen center"><div class="muted">불러오는 중…</div></div>`);
+    const t = Date.now() + S.offset - st.revealAt, r = st.result;
+    if (t < 0) return show("rv0", () => `<div class="screen center"><div style="font-size:18px;font-weight:700;color:#ddd6fe">ROUND ${st.round} 결과 발표!</div><div style="font-size:60px">🏆</div><div style="font-weight:700;color:#d4d4d8">잠시 후 시작해요…</div></div>`);
+    if (t < COUNTDOWN) { const n = Math.ceil((COUNTDOWN - t) / 1000); return show("cd" + n, () => `<div class="screen center"><div style="font-size:18px;font-weight:700;color:#ddd6fe">ROUND ${st.round} 결과 발표!</div><div class="bump gold" style="font-size:160px;line-height:1;font-weight:800">${n}</div></div>`); }
+    if (r.noVotes) return show("nov", () => `<div class="screen center"><div style="font-size:60px">🫥</div><div style="font-size:24px;font-weight:800">이번 라운드는 투표가 없었어요</div></div>`);
+    const co = r.winners.length > 1, showV = t >= VOTER_START, vis = showV ? Math.floor((t - VOTER_START) / VOTER_STEP) + 1 : 0;
+    const key = `rv${st.round}:${showV}:` + r.winners.map((w) => Math.min(vis, w.voters.length)).join(",");
+    if (cur === key) return;
+    if (burst !== "r" + st.round && t < COUNTDOWN + 4000) { burst = "r" + st.round; confetti(); } else if (burst !== "r" + st.round) burst = "r" + st.round;
+    const inRound = cur && cur.startsWith("rv" + st.round + ":");
+    cur = key;
+    $app.innerHTML = `<div class="scroll" style="text-align:center"><div class="${inRound ? "" : "fade-up"}"><div class="gold" style="font-size:24px;font-weight:800">🏆 ${co ? "공동 1등" : "오늘의 1등"} 🏆</div><div class="tag" style="margin-top:4px">ROUND ${st.round}</div></div>` +
+      `<div style="display:grid;gap:12px;margin-top:4px">` + r.winners.map((w) => `<div class="card ${inRound ? "" : "bump"}" style="border-color:#a3790e;background:linear-gradient(160deg,#2a2210,#171626)"><div style="font-weight:800;color:#fcd34d;font-size:${co ? 44 : 64}px;line-height:1.1">${esc(w.name)}</div><div style="font-size:20px;font-weight:700;margin-top:8px">${w.count}표 <span class="muted" style="font-size:16px">/ 총 ${r.total}표</span></div></div>`).join("") + `</div>` +
+      (!showV ? `<div class="muted" style="font-size:14px;margin-top:20px">잠시 후 이 사람을 선택한 사람들이 공개돼요 👀</div>` :
+        r.winners.map((w) => `<div style="margin-top:14px;text-align:left"><div style="text-align:center;font-size:18px;font-weight:800;margin-bottom:12px">👀 ${esc(josa(w.name))} 선택한 사람들 <span style="color:#fcd34d">(${w.count}명)</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${w.voters.slice(0, vis).map((n, i) => `<div class="pill" ${i < vis - 1 || inRound ? 'style="animation:none"' : ""}><small>${i + 1}</small>${esc(n)}</div>`).join("")}</div></div>`).join("")) + `</div>`;
+    if (showV) window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+  }
+  render();
+}
+
+/* ===================== MC (호스트) ===================== */
+async function startHost() {
+  $app.innerHTML = `<div class="screen center"><div class="muted">MC 화면 준비 중…</div></div>`;
+  // 키/게임 상태는 이 폰(localStorage)에 보관: 새로고침해도 유지
+  let K = store.get("mtlive.hostkeys");
+  if (!K) {
+    const ecdh = await subtle.generateKey(ECDH, true, ["deriveKey"]), ecdsa = await subtle.generateKey(ECDSA, true, ["sign", "verify"]);
+    K = { topic: randHex(10), ecdhPriv: await subtle.exportKey("jwk", ecdh.privateKey), ecdsaPriv: await subtle.exportKey("jwk", ecdsa.privateKey),
+      ecdhPub: b64.en(await subtle.exportKey("raw", ecdh.publicKey)), ecdsaPub: b64.en(await subtle.exportKey("raw", ecdsa.publicKey)), broker: null };
+    store.set("mtlive.hostkeys", K);
+  }
+  const ecdhPriv = await subtle.importKey("jwk", K.ecdhPriv, ECDH, false, ["deriveKey"]);
+  const ecdsaPriv = await subtle.importKey("jwk", K.ecdsaPriv, ECDSA, false, ["sign"]);
+  const P = `mtlive/${K.topic}/`;
+  const fresh = () => ({ phase: "lobby", round: 0, claims: {}, votes: {}, revealAt: 0, result: null, seq: 0 });
+  let G = store.get("mtlive.game") || fresh();
+  const seen = {}; // devShort -> lastSeen(ms)  (메모리)
+  const save = () => store.set("mtlive.game", G);
+  const devOf = {}; // devShort -> name
+  for (const [n, h] of Object.entries(G.claims)) devOf[h] = n;
+  const brokerUrl = (new URLSearchParams(location.search)).get("broker");
+  let url = brokerUrl || null, bsel = brokerUrl ? "u:" + encodeURIComponent(brokerUrl) : null;
+  if (!url) {
+    const tryOrder = K.broker != null ? [K.broker, ...BROKERS.keys()].filter((v, i, a) => a.indexOf(v) === i) : [...BROKERS.keys()];
+    for (const i of tryOrder) { if (await waitConnect(BROKERS[i])) { url = BROKERS[i]; bsel = String(i); break; } }
+    if (!url) { $app.innerHTML = `<div class="screen center"><div style="font-size:50px">📡</div><div class="title">중계 서버에 연결 못 했어요</div><div class="muted">인터넷/와이파이를 확인하고 새로고침해주세요.<br>(회사/학교 와이파이가 막았을 수 있어요. LTE/5G로 시도)</div><button class="btn" onclick="location.reload()">다시 시도</button></div>`; return; }
+    K.broker = +bsel; store.set("mtlive.hostkeys", K);
+  }
+  const joinLink = `${location.origin}${location.pathname}#j=${K.topic}.${K.ecdhPub}.${K.ecdsaPub}.${encodeURIComponent(bsel)}`;
+
+  let connected = false; let ui = { people: false, copied: false, confirm: null, msg: "" };
+  const client = connectBroker(url, onMessage, (ok) => { connected = ok; if (ok) client.subscribe(P + "up", { qos: 1 }); renderHost(); });
+
+  const names = () => Object.keys(G.claims);
+  const voteMap = () => G.votes[G.round] || {};
+  const voted = () => Object.keys(voteMap()).length;
+  async function pub(topic, obj, retain) { if (client.connected) client.publish(P + topic, await signObj(ecdsaPriv, obj), { qos: 1, retain: !!retain }); }
+  let stTimer = null;
+  function publishState() { if (stTimer) return; stTimer = setTimeout(async () => { stTimer = null; G.seq++; save(); await pub("state", { seq: G.seq, phase: G.phase, round: G.round, voted: G.phase === "lobby" ? 0 : voted(), claimed: names(), revealAt: G.revealAt, result: G.phase === "revealed" ? G.result : null }, true); }, 200); }
+  async function publishDev(h) { const name = devOf[h] || null; await pub("to/" + h, { name, voted: !!(name && voteMap()[name]), round: G.round }, true); }
+  const publishAllDevs = () => Object.values(G.claims).forEach(publishDev);
+  setInterval(() => pub("hb", { now: Date.now() }), 2000);
+
+  async function onMessage(t, text) {
+    if (t !== P + "up") return;
+    let m; try { m = await decryptWith(ecdhPriv, text); } catch { return; }
+    if (!m || typeof m.dev !== "string" || m.dev.length < 16) return;
+    const h = (await sha(m.dev)).slice(0, 16); seen[h] = Date.now();
+    if (m.t === "join") {
+      if (!NAMES.includes(m.name)) return;
+      if (devOf[h] && devOf[h] !== m.name) return pub("to/" + h, { name: devOf[h], error: "device_used", voted: false, round: G.round }, true);
+      if (G.claims[m.name] && G.claims[m.name] !== h) return pub("to/" + h, { name: null, error: "taken", round: G.round }, true);
+      if (!G.claims[m.name]) { G.claims[m.name] = h; devOf[h] = m.name; save(); publishState(); }
+      publishDev(h); renderHost();
+    } else if (m.t === "vote") {
+      const name = devOf[h]; if (!name) return publishDev(h);
+      if (G.phase === "voting" && m.round === G.round && NAMES.includes(m.cand) && !voteMap()[name]) {
+        (G.votes[G.round] = G.votes[G.round] || {})[name] = m.cand;
+        if (voted() >= TOTAL) G.phase = "closed"; // 전원 투표 → 자동 마감
+        save(); publishState();
+      }
+      publishDev(h); renderHost();
+    } else if (m.t === "ping") { renderHost(); }
+  }
+
+  const act = {
+    start() { if (G.phase !== "lobby" && G.phase !== "revealed") return ui.msg = G.phase === "voting" ? "이미 투표 중이에요." : "먼저 [결과 공개하기]를 눌러주세요."; G.round++; G.phase = "voting"; G.votes[G.round] = {}; G.result = null; G.revealAt = 0; save(); publishState(); publishAllDevs(); },
+    close() { if (G.phase !== "voting") return; G.phase = "closed"; save(); publishState(); },
+    reveal() {
+      if (G.phase !== "closed") return ui.msg = "먼저 투표를 마감해주세요.";
+      const tally = {}; for (const c of Object.values(voteMap())) tally[c] = (tally[c] || 0) + 1;
+      const total = Object.values(tally).reduce((a, b) => a + b, 0), top = Math.max(0, ...Object.values(tally));
+      const winners = total ? NAMES.filter((n) => tally[n] === top).map((n) => ({ name: n, count: top, voters: NAMES.filter((v) => voteMap()[v] === n) })) : [];
+      G.result = { winners, total, noVotes: !total }; G.revealAt = Date.now() + REVEAL_LEAD; G.phase = "revealed"; save(); publishState();
+    },
+    resetParticipant(n) { const h = G.claims[n]; if (!h) return; delete G.claims[n]; delete devOf[h]; save(); publishState(); publishDev(h); },
+    resetClaims() { const hs = Object.values(G.claims); G.claims = {}; for (const h of hs) delete devOf[h]; save(); publishState(); hs.forEach(publishDev); },
+    resetGame() { const hs = Object.values(G.claims); G = { ...fresh(), claims: G.claims, seq: G.seq }; save(); publishState(); hs.forEach(publishDev); },
+  };
+  window.mtHost = { act, get G() { return G; } }; // 테스트/비상용
+  publishState(); publishAllDevs();
+  setInterval(renderHost, 1000);
+
+  function renderHost() {
+    const on = Object.values(seen).filter((t) => Date.now() - t < 25000).length;
+    const label = { lobby: "대기 중", voting: "투표 진행 중", closed: "투표 마감", revealed: "결과 공개됨" }[G.phase];
+    const v = G.phase === "lobby" ? 0 : voted(), all = v >= TOTAL;
+    const nv = NAMES.filter((n) => G.claims[n] && !voteMap()[n]);
+    const notJoined = NAMES.filter((n) => !G.claims[n]);
+    let main = "";
+    if (G.phase === "lobby") main = `<button class="btn big green" data-a="start">▶ 투표 시작 (ROUND ${G.round + 1})</button>`;
+    if (G.phase === "voting") main = (all ? `<div class="ok" style="text-align:center;font-weight:800;font-size:18px">✅ ${v} / ${TOTAL}명 투표 완료</div>` : "") + `<button class="btn big red" data-a="close${all ? "" : "-ask"}">⏹ 투표 마감 (${v}/${TOTAL})</button>`;
+    if (G.phase === "closed") main = `<div class="ok" style="text-align:center;font-weight:800;font-size:20px">✅ ${v} / ${TOTAL}명 투표 완료</div><button class="btn big gold" data-a="reveal">🏆 결과 공개하기</button>`;
+    if (G.phase === "revealed") main = (G.result && G.result.winners.length ? `<div class="card" style="text-align:center"><div class="muted" style="font-size:14px">${G.result.winners.length > 1 ? "공동 1등" : "1등"}</div>${G.result.winners.map((w) => `<div style="font-size:24px;font-weight:800;color:#fcd34d">${esc(w.name)} · ${w.count}표</div>`).join("")}<div class="muted" style="font-size:12px;margin-top:4px">총 ${G.result.total}표</div></div>` : "") + `<button class="btn big" data-a="start">⏭ 다음 라운드 시작 (ROUND ${G.round + 1})</button>`;
+    // 입력 중 포커스를 잃지 않도록 변경 없을 때만 갱신
+    const html = `<div class="scroll">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div><div class="tag" style="text-align:left">MC 관리자</div><div style="font-size:23px;font-weight:800">${G.round ? "ROUND " + G.round : "게임 시작 전"} · <span style="color:#ddd6fe">${label}</span></div></div></div>
+      <div class="row"><div class="card" style="flex:1;text-align:center"><div class="muted" style="font-size:13px">현재 접속</div><div style="font-size:30px;font-weight:800">${on}<span class="muted" style="font-size:17px"> / ${TOTAL}</span></div><div class="muted" style="font-size:12px">입장 완료 ${names().length}명</div></div>
+      <div class="card" style="flex:1;text-align:center"><div class="muted" style="font-size:13px">투표 완료</div><div class="ok" style="font-size:30px;font-weight:800">${v}<span class="muted" style="font-size:17px"> / ${TOTAL}</span></div><div class="bar" style="margin-top:8px"><i style="width:${v / TOTAL * 100}%"></i></div></div></div>
+      ${main}${ui.msg ? `<div class="warn" style="text-align:center">${esc(ui.msg)}</div>` : ""}
+      ${G.phase === "voting" || G.phase === "closed" ? `<div class="card"><div style="font-weight:800;margin-bottom:8px">아직 투표 안 한 사람 (${nv.length}명${notJoined.length ? ` + 미입장 ${notJoined.length}명` : ""})</div>${nv.length ? `<div class="wrap">${nv.map((n) => `<span class="chip">${esc(n)}</span>`).join("")}</div>` : `<div class="ok" style="font-weight:700">입장한 사람은 모두 투표했어요 🎉</div>`}${notJoined.length ? `<div class="muted" style="font-size:12px;margin-top:8px">미입장: ${notJoined.map(esc).join(", ")}</div>` : ""}<div class="muted" style="font-size:12px;margin-top:8px">※ 마감 전에는 누가 누구에게 투표했는지/득표수를 화면에 표시하지 않아요.</div></div>` : ""}
+      <div class="card"><div style="font-weight:800;margin-bottom:8px">📎 참가자 링크 (단톡방에 공유)</div><div class="linkbox">${esc(joinLink)}</div><div class="row" style="margin-top:8px"><button class="ghost" style="flex:1" data-a="copy">${ui.copied ? "복사됨 ✓" : "링크 복사"}</button><button class="ghost" style="flex:1" data-a="share">카톡으로 공유</button></div><div class="muted" style="font-size:12px;margin-top:8px">⚠️ 이 MC 화면(폰)을 게임이 끝날 때까지 <b>끄거나 닫지 마세요</b>. 닫으면 투표가 멈춰요. (다시 열면 이어져요)</div></div>
+      <div class="card"><button style="all:unset;display:flex;justify-content:space-between;width:100%;font-weight:800;cursor:pointer" data-a="people"><span>참가자 접속 관리</span><span>${ui.people ? "▲" : "▼"}</span></button>${ui.people ? `<div class="muted" style="font-size:12px;margin:8px 0">이름을 누르면 "접속 초기화" → 그 사람이 다른 폰으로 다시 입장할 수 있어요 (이미 한 투표는 유지)</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${NAMES.map((n) => { const h = G.claims[n], o = h && Date.now() - (seen[h] || 0) < 25000; return `<button class="pbtn" data-a="rp" data-n="${esc(n)}" ${h ? "" : "disabled"} style="background:${o ? "#14532d" : h ? "#2b2a3a" : "#14131f"};color:${h ? "#fff" : "#55536b"};border-color:${h ? "#4b4a68" : "#1f1e2e"}">${esc(n)}${G.phase === "voting" && voteMap()[n] ? " ✔" : ""}</button>`; }).join("")}</div><div class="muted" style="font-size:12px;margin-top:8px">초록=접속 중 · 회색=입장(화면 꺼짐) · 어두움=미입장 · ✔=투표함</div>` : ""}</div>
+      <div class="card"><div style="font-weight:800;margin-bottom:8px">위험 구역</div><button class="ghost" style="width:100%;margin-bottom:8px" data-a="rc-ask">전원 접속 초기화</button><button class="ghost" style="width:100%;border-color:#7f1d1d;color:#fca5a5" data-a="rg-ask">게임 전체 초기화</button></div>
+      ${ui.confirm ? `<div class="modal-back"><div class="modal"><div style="font-size:18px;font-weight:700;white-space:pre-line;margin-bottom:22px">${esc(ui.confirm.text)}</div><div class="row"><button class="ghost" style="flex:1;padding:16px" data-a="no">취소</button><button class="btn" style="flex:1" data-a="yes">확인</button></div></div></div>` : ""}
+    </div>`;
+    setBanner(connected ? "" : "📡 중계 서버 재연결 중…");
+    if (html !== renderHost.last) { renderHost.last = html; const y = scrollY; $app.innerHTML = html; scrollTo(0, y); }
+  }
+  $app.onclick = async (e) => {
+    const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a; ui.msg = "";
+    if (a === "start") act.start(); else if (a === "close") act.close(); else if (a === "reveal") act.reveal();
+    else if (a === "close-ask") ui.confirm = { text: `아직 ${TOTAL - voted()}명이 투표하지 않았어요.\n지금 마감하면 ${voted()}표로 계산해요.`, run: act.close };
+    else if (a === "people") ui.people = !ui.people;
+    else if (a === "rp") ui.confirm = { text: `${b.dataset.n}님의 접속을 초기화할까요?`, run: () => act.resetParticipant(b.dataset.n) };
+    else if (a === "rc-ask") ui.confirm = { text: "모든 참가자의 접속을 초기화할까요?\n(전원 이름을 다시 선택해야 해요)", run: act.resetClaims };
+    else if (a === "rg-ask") ui.confirm = { text: "게임 전체를 초기화할까요?\n모든 라운드와 투표 기록이 삭제되고 ROUND 1부터 다시 시작해요.\n(참가자 입장 상태는 유지돼요)", run: act.resetGame };
+    else if (a === "no") ui.confirm = null; else if (a === "yes") { const c = ui.confirm; ui.confirm = null; c.run(); }
+    else if (a === "copy") { try { await navigator.clipboard.writeText(joinLink); ui.copied = true; setTimeout(() => { ui.copied = false; renderHost(); }, 2000); } catch { ui.msg = "복사 실패: 위 링크를 길게 눌러 직접 복사하세요."; } }
+    else if (a === "share") { try { if (navigator.share) await navigator.share({ title: "MT 이미지게임", text: "MT 이미지게임 참가 링크", url: joinLink }); else throw 0; } catch { ui.msg = "공유 창이 안 열리면 [링크 복사] 후 카톡에 붙여넣으세요."; } }
+    renderHost();
+  };
+  renderHost();
+}
+</script>
+</body>
+</html>
