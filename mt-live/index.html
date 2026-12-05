@@ -195,6 +195,7 @@ async function startPlayer(j) {
 
   function hostAlive() { return Date.now() - S.hbAt < 9000; }
   function render(tick) {
+    if (window.__view === "host") return; // MC 화면을 보는 동안에는 그리지 않음
     setBanner(!S.conn ? "📡 연결 확인 중… 잠시만 기다려주세요" : (S.hbAt && !hostAlive() ? "📡 MC 연결 확인 중…" : ""));
     const st = S.st;
     if (!st) { if (tick) return show("splash", () => `<div class="screen center"><div style="font-size:54px">🎉</div><div class="title">MT 이미지게임</div><div class="muted">${S.conn ? (Date.now() - S.started > 6000 ? "MC 화면이 아직 열리지 않았어요.<br>잠시 후 자동으로 연결돼요" : "불러오는 중…") : "연결 중…"}</div></div>`); }
@@ -209,6 +210,7 @@ async function startPlayer(j) {
     return renderReveal(st);
   }
   let cur = null;
+  window.__playerReset = () => { cur = null; render(); };
   function show(key, html, update) { if (cur === key) { if (update) update(); return; } cur = key; $app.innerHTML = html(); window.scrollTo(0, 0); }
 
   function renderJoin(st) {
@@ -353,6 +355,7 @@ async function startHost() {
   setInterval(renderHost, 1000);
 
   function renderHost() {
+    if (window.__view === "player") return; // 내 투표 화면을 보는 동안에는 그리지 않음
     const on = Object.values(seen).filter((t) => Date.now() - t < 25000).length;
     const label = { lobby: "대기 중", voting: "투표 진행 중", closed: "투표 마감", revealed: "결과 공개됨" }[G.phase];
     const v = G.phase === "lobby" ? 0 : voted(), all = v >= TOTAL;
@@ -391,7 +394,19 @@ async function startHost() {
     else if (a === "share") { try { if (navigator.share) await navigator.share({ title: "MT 이미지게임", text: "MT 이미지게임 참가 링크", url: joinLink }); else throw 0; } catch { ui.msg = "공유 창이 안 열리면 [링크 복사] 후 카톡에 붙여넣으세요."; } }
     renderHost();
   };
-  renderHost();
+  // MC도 참가자로 투표/결과 확인: 같은 폰 안에서 화면만 전환 (MC 기능은 뒤에서 계속 동작)
+  const joinKey = `${K.topic}.${K.ecdhPub}.${K.ecdsaPub}.${encodeURIComponent(bsel)}`;
+  let playerStarted = false;
+  const tog = document.createElement("button");
+  tog.style.cssText = "position:fixed;top:8px;right:8px;z-index:70;border:0;border-radius:99px;padding:9px 14px;font-size:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,#8b5cf6,#6d28d9);box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer";
+  document.body.appendChild(tog);
+  function setView(v) {
+    window.__view = v; tog.textContent = v === "host" ? "🗳 내 투표/결과 보기" : "🎤 MC 화면으로";
+    if (v === "player") { $app.innerHTML = ""; if (!playerStarted) { playerStarted = true; startPlayer(joinKey); } else window.__playerReset && window.__playerReset(); }
+    else { renderHost.last = null; setBanner(""); $app.innerHTML = ""; renderHost(); }
+  }
+  tog.onclick = () => setView(window.__view === "host" ? "player" : "host");
+  setView("host");
 }
 </script>
 </body>
