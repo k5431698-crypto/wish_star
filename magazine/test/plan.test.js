@@ -35,3 +35,44 @@ test('광고 비중은 최근 20편을 기준으로 센다', () => {
   }));
   assert.equal(plan.adShare(issues), 0.25);
 });
+
+test('빈칸이 공휴일이면 이름을 함께 알려 준다', () => {
+  const [fri, mon] = plan.nextOpen([], '2027-01-01', 2);
+  assert.equal(fri.holiday, '새해 첫날');
+  assert.equal(mon.holiday, undefined);
+  assert.equal(plan.HOLIDAYS['2027-02-09'], '설 연휴 대체공휴일');
+});
+
+// 안 올린 글 미루기. 날짜는 2027년 1월, 월·수가 전시, 화가 취미, 목이 공간
+const queue = (list) => list.map(([id, category, date, expires = null]) => ({ id, category, date, expires }));
+const moved = (r) => Object.fromEntries(r.moves.map((m) => [m.id, m.to]));
+
+test('밀린 글이 없으면 아무 날짜도 바꾸지 않는다', () => {
+  const issues = queue([['a', 'exhibit', '2027-01-04'], ['b', 'hobby', '2027-01-05']]);
+  assert.deepEqual(plan.reflow(issues, { today: '2027-01-04' }), { moves: [], late: [] });
+});
+
+test('못 올린 글은 같은 분야의 다음 칸으로 가고 뒤의 글도 차례로 밀린다', () => {
+  const issues = queue([['mon', 'exhibit', '2027-01-04'], ['tue', 'hobby', '2027-01-05'], ['wed', 'exhibit', '2027-01-06'], ['next', 'exhibit', '2027-01-13']]);
+  assert.deepEqual(moved(plan.reflow(issues, { today: '2027-01-05' })), { mon: '2027-01-06', wed: '2027-01-11' });
+});
+
+test('올린 글은 그대로 두고 자리도 비우지 않는다', () => {
+  const issues = queue([['done', 'exhibit', '2027-01-04'], ['late', 'exhibit', '2026-12-30'], ['today', 'exhibit', '2027-01-06']]);
+  assert.deepEqual(moved(plan.reflow(issues, { today: '2027-01-04', done: ['done'] })), { late: '2027-01-06', today: '2027-01-11' });
+});
+
+test('보류한 글은 같은 분야의 맨 뒤로 보낸다', () => {
+  const issues = queue([['a', 'exhibit', '2027-01-04'], ['b', 'exhibit', '2027-01-06'], ['c', 'exhibit', '2027-01-11']]);
+  assert.deepEqual(moved(plan.reflow(issues, { today: '2027-01-04', held: ['a'] })), { a: '2027-01-13' });
+});
+
+test('새 날짜가 유효 기간을 넘기면 옮기지 않고 따로 알린다', () => {
+  const issues = queue([['old', 'exhibit', '2027-01-04', '2027-01-05'], ['ok', 'exhibit', '2027-01-06', '2027-01-31']]);
+  assert.deepEqual(plan.reflow(issues, { today: '2027-01-05' }), { moves: [], late: ['old'] });
+});
+
+test('소개 글은 남은 첫 발행일로 따라간다', () => {
+  const issues = queue([['intro', 'intro', '2026-12-28'], ['mon', 'exhibit', '2026-12-28']]);
+  assert.deepEqual(moved(plan.reflow(issues, { today: '2027-01-02' })), { intro: '2027-01-04', mon: '2027-01-04' });
+});

@@ -20,6 +20,10 @@ function caption(issue) {
   });
   for (const s of issue.steps || []) if (s.prompt) out.push(`[${s.title}]`, s.prompt, '');
 
+  // 캡션의 주소는 눌리지 않고 글은 복사되지 않아서 링크 모음(lib/links.js)으로 안내한다
+  if ((issue.places || []).length) out.push('예약 페이지는 프로필 링크에서 바로 열 수 있어요.', '');
+  if ((issue.steps || []).some((s) => s.prompt)) out.push('프롬프트는 프로필 링크에서 복사할 수 있어요.', '');
+
   const checked = lastChecked(issue);
   if (checked) out.push(`저녁 7시 출발, 이동 30분으로 계산했어요. ${checked}에 확인한 정보라 가기 전에 공식 페이지를 한 번 더 봐 주세요.`, '');
   out.push((issue.caption.tags || []).map((t) => `#${t}`).join(' '));

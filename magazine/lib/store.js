@@ -20,4 +20,9 @@ function load(dir = ISSUES) {
     .sort((a, b) => (a.date + a.id < b.date + b.id ? -1 : 1));
 }
 
-module.exports = { load, ISSUES };
+function setDate(id, date, dir = ISSUES) {
+  const file = path.join(dir, id, 'issue.json');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/("date":\s*")\d{4}-\d{2}-\d{2}"/, `$1${date}"`));
+}
+
+module.exports = { load, setDate, ISSUES };

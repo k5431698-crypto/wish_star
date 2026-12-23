@@ -33,3 +33,10 @@ test('카드마다 대체 텍스트를 하나씩 만든다', () => {
   assert.equal(a.length, 4);
   assert.match(a[2], /가나 미술관.*무료/s);
 });
+
+test('누를 수 없는 주소와 복사할 수 없는 프롬프트는 프로필 링크로 안내한다', () => {
+  assert.match(caption(make.issue()), /예약 페이지는 프로필 링크에서/);
+  const steps = (prompt) => ({ kind: 'guide', places: undefined, steps: [{ title: '가', body: ['나'], prompt }], wrap: { title: '끝', body: ['가'] } });
+  assert.match(caption(make.issue(steps('저녁을 짜 줘.'))), /프롬프트는 프로필 링크에서/);
+  assert.doesNotMatch(caption(make.issue(steps())), /프로필 링크/);
+});

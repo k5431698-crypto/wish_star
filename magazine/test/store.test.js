@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { load } = require('../lib/store');
+const { load, setDate } = require('../lib/store');
 const { issue } = require('./helpers');
 
 function folder(...items) {
@@ -23,4 +23,11 @@ test('폴더 이름과 글 이름이 다르면 알려 준다', () => {
 
 test('깨진 파일은 어느 글인지 알려 준다', () => {
   assert.throws(() => load(folder(['900-a', '{ "id": '])), /900-a/);
+});
+
+test('날짜만 바꾸고 나머지 글자는 건드리지 않는다', () => {
+  const text = '{\n  "id": "900-a",\n  "date": "2026-12-28", "expires": "2027-01-31",\n  "places": [{ "from": "2026-12-28" }]\n}\n';
+  const dir = folder(['900-a', text]);
+  setDate('900-a', '2027-01-04', dir);
+  assert.strictEqual(fs.readFileSync(path.join(dir, '900-a', 'issue.json'), 'utf8'), text.replace('"date": "2026-12-28"', '"date": "2027-01-04"'));
 });

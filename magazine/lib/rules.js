@@ -23,7 +23,7 @@ function cardCount(issue) {
 
 // 독자가 보게 될 글자만 모은다. 출처 주소처럼 화면에 안 나오는 값은 뺀다.
 function readerText(node, key = '') {
-  if (typeof node === 'string') return ['url', 'checked', 'id', 'date', 'expires', 'icon', 'type', 'kind', 'category', 'how_checked'].includes(key) ? [] : [node];
+  if (typeof node === 'string') return ['url', 'checked', 'id', 'date', 'expires', 'from', 'until', 'closed', 'icon', 'type', 'kind', 'category', 'how_checked'].includes(key) ? [] : [node];
   if (Array.isArray(node)) return node.flatMap((x) => readerText(x, key));
   if (node && typeof node === 'object') return Object.entries(node).flatMap(([k, v]) => (k === 'sponsor' || k === 'sources' ? [] : readerText(v, k)));
   return [];
@@ -56,6 +56,11 @@ function checkPlace(p, issue, errors, warnings) {
     const why = evenings.length ? clock.judge(evenings[0]).why : '저녁 운영 시간이 없어요';
     errors.push(`${at}: 7시에 출발하면 갈 수 없어요. ${why}`);
   }
+
+  const dates = [p.from, p.until, ...(p.closed || [])].filter((d) => d != null && d !== '공휴일');
+  if (dates.some((d) => !/^\d{4}-\d{2}-\d{2}$/.test(d))) errors.push(`${at}: from, until, closed의 날짜는 2027-01-14처럼 적어요`);
+  else if (p.from && p.until && p.from > p.until) errors.push(`${at}: 시작일이 종료일보다 늦어요`);
+  else if (p.until && p.until < issue.date) errors.push(`${at}: 발행일 전에 끝나요 (${p.until})`);
 
   const sources = p.sources || [];
   if (!sources.length) errors.push(`${at}: 출처가 없어요`);
@@ -92,6 +97,8 @@ function check(issue, all = []) {
     if (!(issue.places || []).length) errors.push('소개할 곳이 없어요');
     for (const p of issue.places || []) checkPlace(p, issue, errors, warnings);
   }
+
+  if (issue.kind !== 'guide' && plan.HOLIDAYS[issue.date]) warnings.push(`발행일이 공휴일이에요 (${plan.HOLIDAYS[issue.date]}). 그날 문을 여는지 확인하세요`);
 
   const n = cardCount(issue);
   if (n > MAX_CARDS) errors.push(`카드가 ${n}장이에요. ${MAX_CARDS}장까지만 만들어요`);

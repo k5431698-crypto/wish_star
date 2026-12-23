@@ -36,8 +36,8 @@ function deskPost(issue, files, all = [issue]) {
   };
 }
 
-// 편집실에 올릴 묶음. ids를 주면 그 글의 그림만 새로 올린다.
-function bundle(all, today, ids = []) {
+// 편집실에 올릴 묶음. ids를 주면 그 글의 그림만, 빈 목록이면 글자만 새로 올린다.
+function bundle(all, today, ids = all.map((i) => i.id)) {
   const edge = addDays(today, -KEEP);
   const names = (i) => [...cards(i).map((c) => `${c.name}.png`), 'story.png'];
   const paths = (i) => names(i).map((f) => `img/${i.id}/${f}`);
@@ -50,7 +50,7 @@ function bundle(all, today, ids = []) {
       posts: fresh.map((i) => deskPost(i, names(i), all)),
       old: past.map((i) => ({ id: i.id, date: i.date, weekday: weekday(i.date), category: i.category, title: flat(i.cover.title) })),
     },
-    files: ['posts.json', ...fresh.filter((i) => !ids.length || ids.includes(i.id)).flatMap(paths)],
+    files: ['posts.json', ...fresh.filter((i) => ids.includes(i.id)).flatMap(paths)],
     remove: past.filter((i) => i.date >= addDays(edge, -14)).flatMap(paths),
   };
 }

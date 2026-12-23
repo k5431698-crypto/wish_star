@@ -117,3 +117,19 @@ test('없는 그림 이름을 쓰면 막는다', () => {
 test('실제로 없는 요일을 쓰면 막는다', () => {
   assert.match(errs(make.issue({ places: [make.place({ evenings: [{ days: ['수요일'], type: 'open', lastEntry: null, close: '21:00' }] })] })), /요일/);
 });
+
+test('장소의 시작일, 종료일, 쉬는 날은 날짜로 적고 순서가 맞아야 한다', () => {
+  const at = (patch) => errs(make.issue({ places: [make.place(patch)] }));
+  assert.equal(at({ from: '2027-01-14', until: '2027-04-04', closed: ['2027-02-07'] }), '');
+  assert.equal(at({ closed: ['공휴일'] }), '');
+  assert.match(at({ from: '1월 14일' }), /날짜는 2027-01-14처럼/);
+  assert.match(at({ closed: ['설날'] }), /날짜는 2027-01-14처럼/);
+  assert.match(at({ from: '2027-04-04', until: '2027-01-14' }), /시작일이 종료일보다 늦어요/);
+  assert.match(at({ until: '2026-12-20' }), /발행일 전에 끝나요/);
+});
+
+test('공휴일에 나가는 장소 글은 그날 문을 여는지 확인하라고 알린다', () => {
+  const warn = (date, patch = {}) => check(make.issue({ date, category: 'exhibit', expires: null, ...patch })).warnings.join('\n');
+  assert.match(warn('2027-03-01'), /삼일절/);
+  assert.doesNotMatch(warn('2027-03-03'), /공휴일/);
+});

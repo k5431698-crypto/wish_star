@@ -181,4 +181,4 @@ function cards(issue) {
   return out.map(([name, html], i) => ({ name: `${String(i + 1).padStart(2, '0')}-${name}`, html }));
 }
 
-module.exports = { cards, story, glue, THEME, W, H, STORY_H, INK };
+module.exports = { cards, story, glue, esc, THEME, W, H, STORY_H, INK };

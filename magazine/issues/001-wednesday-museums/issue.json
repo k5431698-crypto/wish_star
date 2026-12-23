@@ -29,7 +29,7 @@
       "sources": [{ "label": "국립중앙박물관 공식 X 공지", "url": "https://x.com/The_NMK/status/2032284470594978028", "checked": "2026-12-23", "how": "search" }]
     },
     {
-      "name": "국립현대미술관 서울", "short": "서울관", "icon": "arches", "what": "〈읽기의 기술〉 4월 11일까지",
+      "name": "국립현대미술관 서울", "short": "서울관", "icon": "arches", "what": "〈읽기의 기술〉 4월 11일까지", "until": "2027-04-11",
       "reason": "수요일과 토요일은 저녁 6시부터 입장료를 안 받아요.",
       "price": "18시부터 무료, 그 전에는 2,000원",
       "hours": "수·토 10:00~21:00, 입장 마감 20:00",
@@ -43,7 +43,7 @@
       "sources": [{ "label": "국립현대미술관 서울 관람안내", "url": "https://www.mmca.go.kr/seoul/viewingInfo/information.do", "checked": "2026-12-23", "how": "search" }]
     },
     {
-      "name": "국립현대미술관 덕수궁", "short": "덕수궁", "icon": "palace", "what": "〈파리의 이방인〉 5월 9일까지",
+      "name": "국립현대미술관 덕수궁", "short": "덕수궁", "icon": "palace", "what": "〈파리의 이방인〉 5월 9일까지", "until": "2027-05-09",
       "reason": "미술관이 덕수궁 안에 있어서 나오는 길에 밤의 궁까지 걸을 수 있어요.",
       "price": "18시부터 전시 무료, 덕수궁 입장료 1,000원",
       "hours": "수·토 10:00~21:00, 대한문 입장 마감 20:00",
