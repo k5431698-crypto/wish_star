@@ -51,13 +51,13 @@ test('편성표는 첫 발행일보다 앞서지 않고 앞으로 20일 치를 �
   assert.strictEqual(later.length, 20);
 });
 
-test('올릴 목록에는 고른 글의 그림과 posts.json만 들어간다', () => {
+test('올릴 목록에는 고른 글의 그림과 글자 파일 두 개만 들어간다', () => {
   const a = issue({ id: '020-a', date: '2027-02-01' });
   const b = issue({ id: '021-b', date: '2027-02-03' });
   const { files } = bundle([a, b], '2027-02-10', ['021-b']);
-  assert.deepStrictEqual(files, ['posts.json', ...['01-cover', '02-why', '03-place', '04-booking', 'story'].map((n) => `img/021-b/${n}.png`)]);
-  assert.strictEqual(bundle([a, b], '2027-02-10').files.length, 11);
-  assert.deepStrictEqual(bundle([a, b], '2027-02-10', []).files, ['posts.json']); // 그림이 그대로인 날
+  assert.deepStrictEqual(files, ['posts.json', 'issues.json', ...['01-cover', '02-why', '03-place', '04-booking', 'story'].map((n) => `img/021-b/${n}.png`)]);
+  assert.strictEqual(bundle([a, b], '2027-02-10').files.length, 12);
+  assert.deepStrictEqual(bundle([a, b], '2027-02-10', []).files, ['posts.json', 'issues.json']); // 그림이 그대로인 날
 });
 
 test('30일을 넘긴 지 14일 안쪽인 글의 그림만 뺄 목록에 넣는다', () => {

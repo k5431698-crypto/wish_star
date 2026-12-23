@@ -50,7 +50,7 @@ function bundle(all, today, ids = all.map((i) => i.id)) {
       posts: fresh.map((i) => deskPost(i, names(i), all)),
       old: past.map((i) => ({ id: i.id, date: i.date, weekday: weekday(i.date), category: i.category, title: flat(i.cover.title) })),
     },
-    files: ['posts.json', ...fresh.filter((i) => ids.includes(i.id)).flatMap(paths)],
+    files: ['posts.json', 'issues.json', ...fresh.filter((i) => ids.includes(i.id)).flatMap(paths)],
     remove: past.filter((i) => i.date >= addDays(edge, -14)).flatMap(paths),
   };
 }

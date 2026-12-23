@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { load, setDate } = require('../lib/store');
+const { load, setDate, restore } = require('../lib/store');
 const { issue } = require('./helpers');
 
 function folder(...items) {
@@ -30,4 +30,17 @@ test('날짜만 바꾸고 나머지 글자는 건드리지 않는다', () => {
   const dir = folder(['900-a', text]);
   setDate('900-a', '2027-01-04', dir);
   assert.strictEqual(fs.readFileSync(path.join(dir, '900-a', 'issue.json'), 'utf8'), text.replace('"date": "2026-12-28"', '"date": "2027-01-04"'));
+});
+
+test('편집실에서 받은 글 묶음으로 글 폴더를 통째로 맞춘다', () => {
+  const dir = folder(['900-a', issue({ id: '900-a' })], ['901-gone', issue({ id: '901-gone' })]);
+  const list = [issue({ id: '900-a', date: '2027-01-04' }), issue({ id: '902-new', date: '2027-01-06' })];
+  restore(list, dir);
+  assert.deepStrictEqual(load(dir), list);
+});
+
+test('받은 묶음이 비었거나 이름이 이상하면 폴더를 건드리지 않는다', () => {
+  const dir = folder(['900-a', issue({ id: '900-a' })]);
+  for (const bad of [[], {}, [{ id: '../../x', date: '2027-01-04' }], [{ date: '2027-01-04' }]]) assert.throws(() => restore(bad, dir), /글 묶음/);
+  assert.deepStrictEqual(load(dir).map((i) => i.id), ['900-a']);
 });

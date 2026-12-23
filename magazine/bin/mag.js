@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // 일곱시반 편집 도구
+//   node bin/mag.js pull   <issues.json>  편집실에 보관한 글 묶음을 issues/ 폴더로 풀기 (폴더를 통째로 바꿈)
 //   node bin/mag.js check  [글 이름...]   규칙 검사 (이름이 없으면 전부)
 //   node bin/mag.js render [글 이름...]   카드 그림 만들기 → out/<글 이름>/
 //   node bin/mag.js sheet  <글 이름>      카드를 한 장에 모아 보기 → out/<글 이름>/sheet.png
@@ -10,12 +11,13 @@
 //   node bin/mag.js brand                 프로필 사진과 하이라이트 표지 만들기 → brand/
 const fs = require('node:fs');
 const path = require('node:path');
-const { load, setDate } = require('../lib/store');
+const { load, setDate, restore } = require('../lib/store');
 const { check } = require('../lib/rules');
 const { nextOpen, reflow, adShare, CATEGORIES, EPOCH, HOLIDAYS } = require('../lib/plan');
 
 const ROOT = path.join(__dirname, '..');
-const OUT = path.join(ROOT, 'out');
+const OUT = process.env.MAG_OUT || path.join(ROOT, 'out');
+const PULLED = path.join(OUT, 'pulled'); // 보관한 글을 받았다는 표시. 없이 올리면 그동안의 글이 덮인다
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
 
 function pick(all, ids) {
@@ -45,6 +47,13 @@ async function draw(issues, all) {
 }
 
 const commands = {
+  pull([file]) {
+    restore(JSON.parse(fs.readFileSync(file, 'utf8')));
+    fs.mkdirSync(OUT, { recursive: true });
+    fs.writeFileSync(PULLED, today());
+    const all = load();
+    console.log(`글 ${all.length}편을 받았어요. 마지막 글은 ${all[all.length - 1].date} ${all[all.length - 1].id}`);
+  },
   check(ids) {
     const all = load();
     if (report(pick(all, ids), all)) process.exitCode = 1;
@@ -94,6 +103,7 @@ const commands = {
     console.log(`링크 모음: ${file}`);
   },
   async desk(ids) {
+    if (!fs.existsSync(PULLED)) throw new Error('편집실에 보관한 글(issues.json)을 먼저 받아 주세요: node bin/mag.js pull <issues.json>');
     const all = load();
     const only = ids[0] === '--text' ? [] : pick(all, ids).map((i) => i.id);
     const { data, files, remove } = require('../lib/desk').bundle(all, today(), only);
@@ -103,6 +113,7 @@ const commands = {
     for (const r of await draw(chosen, all)) fs.cpSync(r.dir, path.join(dir, 'img', r.id), { recursive: true });
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'posts.json'), JSON.stringify(data, null, 1));
+    fs.writeFileSync(path.join(dir, 'issues.json'), `[\n${all.map((i) => JSON.stringify(i)).join(',\n')}\n]\n`); // 글 원본 보관
     // 편집실에 올릴 때 그대로 쓰는 목록
     const list = { files: files.map((as) => ({ as, path: path.join(dir, as) })), remove };
     fs.writeFileSync(path.join(dir, 'publish.json'), JSON.stringify(list, null, 1));
@@ -112,7 +123,7 @@ const commands = {
 
 const [name, ...args] = process.argv.slice(2);
 if (!commands[name]) {
-  console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 10).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+  console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 11).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
   process.exitCode = name ? 1 : 0;
 } else {
   Promise.resolve().then(() => commands[name](args)).catch((e) => { console.error(e.message); process.exitCode = 1; });
