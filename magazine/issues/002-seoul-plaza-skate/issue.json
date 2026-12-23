@@ -22,8 +22,11 @@
       "where": "시청역 5번 출구 앞 서울광장",
       "evenings": [{ "days": ["월", "화", "수", "목", "금", "토", "일"], "type": "show", "start": "20:30", "minutes": 60 }],
       "booking": { "need": "optional", "how": "한 회차에 네이버 예약 300명, 현장 판매 300명이에요. 다음 주 예약은 매주 월요일 오전 10시에 열려요.", "url": "https://plaza.seoul.go.kr/archives/18954" },
-      "caution": "장갑은 챙겨 가세요. 문의 02-2133-5640",
-      "sources": [{ "label": "서울광장 스케이트장 운영 안내", "url": "https://plaza.seoul.go.kr/archives/18954", "checked": "2026-12-23", "how": "search" }]
+      "caution": "장갑을 챙겨 가세요. 날씨가 나쁘거나 미세먼지가 심하면 쉬기도 해요.",
+      "sources": [
+        { "label": "서울광장 스케이트장 운영 안내", "url": "https://plaza.seoul.go.kr/archives/18954", "checked": "2026-12-23", "how": "search" },
+        { "label": "회차 시간표를 정리한 블로그 글", "url": "https://www.make2t.kr/2026/10/seoul-plaza-skating-rink-2026-2027-reservation.html", "checked": "2026-12-23", "how": "search" }
+      ]
     }
   ],
   "table": {
@@ -41,7 +44,7 @@
   },
   "caption": {
     "hook": "저녁 7시에 퇴근해도 8시 30분 회차를 탈 수 있어요.",
-    "body": "서울광장 스케이트장이 2월 9일까지 열려요. 한 시간에 1,000원이고 스케이트화와 헬멧, 무릎보호대까지 포함된 값입니다.",
+    "body": "서울광장 스케이트장은 스케이트화와 헬멧, 무릎보호대까지 빌려주고 한 시간에 1,000원이에요. 저녁 8시 30분 회차라면 밥을 먹고 가도 늦지 않아요. 12월 31일에는 새벽 1시까지 열어요. 문의는 02-2133-5640이에요.",
     "tags": ["퇴근후", "서울광장스케이트장", "서울데이트", "겨울취미"]
   }
 }

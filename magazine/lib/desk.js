@@ -1,12 +1,15 @@
 // 편집실 페이지가 읽을 글 묶음. 카드 그림 주소, 캡션, 사실 확인 목록을 한 번에 담는다.
 const { caption, altTexts, NEED } = require('./caption');
-const { CATEGORIES } = require('./plan');
+const { cards } = require('./cards');
+const { CATEGORIES, EPOCH, addDays, slots } = require('./plan');
 const { weekday } = require('./clock');
 const { check } = require('./rules');
 
+const KEEP = 30; // 이 날 수가 지난 글은 편집실에서 그림을 빼고 제목만 남긴다
+const flat = (s) => String(s || '').replace(/\n/g, ' ');
+
 function deskPost(issue, files, all = [issue]) {
   const at = (f) => `img/${issue.id}/${f}`;
-  const flat = (s) => String(s || '').replace(/\n/g, ' ');
   return {
     id: issue.id,
     date: issue.date,
@@ -33,4 +36,23 @@ function deskPost(issue, files, all = [issue]) {
   };
 }
 
-module.exports = { deskPost };
+// 편집실에 올릴 묶음. ids를 주면 그 글의 그림만 새로 올린다.
+function bundle(all, today, ids = []) {
+  const edge = addDays(today, -KEEP);
+  const names = (i) => [...cards(i).map((c) => `${c.name}.png`), 'story.png'];
+  const paths = (i) => names(i).map((f) => `img/${i.id}/${f}`);
+  const fresh = all.filter((i) => i.date >= edge);
+  const past = all.filter((i) => i.date < edge);
+  return {
+    data: {
+      made: today,
+      slots: slots(today < EPOCH ? EPOCH : today, 20),
+      posts: fresh.map((i) => deskPost(i, names(i), all)),
+      old: past.map((i) => ({ id: i.id, date: i.date, weekday: weekday(i.date), category: i.category, title: flat(i.cover.title) })),
+    },
+    files: ['posts.json', ...fresh.filter((i) => !ids.length || ids.includes(i.id)).flatMap(paths)],
+    remove: past.filter((i) => i.date >= addDays(edge, -14)).flatMap(paths),
+  };
+}
+
+module.exports = { deskPost, bundle };

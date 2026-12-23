@@ -4,13 +4,13 @@
 //   node bin/mag.js render [글 이름...]   카드 그림 만들기 → out/<글 이름>/
 //   node bin/mag.js sheet  <글 이름>      카드를 한 장에 모아 보기 → out/<글 이름>/sheet.png
 //   node bin/mag.js next   [개수]         다음에 채울 날짜와 분야
-//   node bin/mag.js desk                  편집실에 올릴 묶음 만들기 → out/desk/
+//   node bin/mag.js desk   [글 이름...]   편집실에 올릴 묶음 만들기 → out/desk/ (이름을 주면 그 글 그림만)
 //   node bin/mag.js brand                 프로필 사진과 하이라이트 표지 만들기 → brand/
 const fs = require('node:fs');
 const path = require('node:path');
 const { load } = require('../lib/store');
 const { check } = require('../lib/rules');
-const { nextOpen, slots, adShare, CATEGORIES, EPOCH } = require('../lib/plan');
+const { nextOpen, adShare, CATEGORIES, EPOCH } = require('../lib/plan');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'out');
@@ -69,19 +69,20 @@ const commands = {
   async brand() {
     console.log((await require('../lib/brand').brand(path.join(ROOT, 'brand'))).join('\n'));
   },
-  async desk() {
+  async desk(ids) {
     const all = load();
-    const { deskPost } = require('../lib/desk');
+    pick(all, ids);
+    const { data, files, remove } = require('../lib/desk').bundle(all, today(), ids);
+    const chosen = all.filter((i) => files.some((f) => f.startsWith(`img/${i.id}/`)));
     const dir = path.join(OUT, 'desk');
     fs.rmSync(dir, { recursive: true, force: true });
-    const results = await draw(all, all);
-    const posts = results.map((r) => {
-      fs.cpSync(r.dir, path.join(dir, 'img', r.id), { recursive: true });
-      return deskPost(all.find((i) => i.id === r.id), r.files, all);
-    });
-    const from = today() < EPOCH ? EPOCH : today();
-    fs.writeFileSync(path.join(dir, 'posts.json'), JSON.stringify({ made: today(), slots: slots(from, 20), posts }, null, 1));
-    console.log(`글 ${posts.length}편: ${path.relative(process.cwd(), dir)}`);
+    for (const r of await draw(chosen, all)) fs.cpSync(r.dir, path.join(dir, 'img', r.id), { recursive: true });
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'posts.json'), JSON.stringify(data, null, 1));
+    // 편집실에 올릴 때 그대로 쓰는 목록
+    const list = { files: files.map((as) => ({ as, path: path.join(dir, as) })), remove };
+    fs.writeFileSync(path.join(dir, 'publish.json'), JSON.stringify(list, null, 1));
+    console.log(`올릴 파일 ${files.length}개, 뺄 그림 ${remove.length}개: ${path.join(dir, 'publish.json')}`);
   },
 };
 
