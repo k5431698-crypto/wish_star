@@ -1,0 +1,120 @@
+// 발행 전 검사. errors가 하나라도 있으면 내보내지 않는다.
+const clock = require('./clock');
+const plan = require('./plan');
+const { ICONS } = require('./icons');
+
+const FRESH_DAYS = 14;
+const MAX_CARDS = 10;
+const MAX_TAGS = 5; // 인스타그램이 2025년 12월부터 게시물당 5개로 제한
+const MAX_AD_SHARE = 0.2;
+const REPEAT_DAYS = 30;
+
+const BAIT = [/댓글(에|로|창에)?[^.\n]{0,20}(남기|달아|적어|써)/, /팔로우(하면|하시면|해야|한 분)/, /(DM|디엠)[^.\n]{0,8}(주|보내|문의)/i, /(저장|공유|좋아요)하(면|시면)[^.\n]{0,12}(드려|보내)/];
+const HYPE = ['인생', '핫플', '역대급', '무조건', '꼭 가', '미쳤', '미친', '최고의', '유일한', '대박', '강추'];
+const PAID = /협찬|제공받|원고료|초대받|유료 ?광고/;
+
+const DAY_MS = 86400000;
+const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY_MS);
+
+function cardCount(issue) {
+  const body = issue.kind === 'guide' ? (issue.steps || []).length : (issue.places || []).length;
+  return 2 + body + (issue.table ? 1 : 0) + 1; // 표지, 추천 이유, 본문, 표, 예약 방법(또는 정리)
+}
+
+// 독자가 보게 될 글자만 모은다. 출처 주소처럼 화면에 안 나오는 값은 뺀다.
+function readerText(node, key = '') {
+  if (typeof node === 'string') return ['url', 'checked', 'id', 'date', 'expires', 'icon', 'type', 'kind', 'category', 'how_checked'].includes(key) ? [] : [node];
+  if (Array.isArray(node)) return node.flatMap((x) => readerText(x, key));
+  if (node && typeof node === 'object') return Object.entries(node).flatMap(([k, v]) => (k === 'sponsor' || k === 'sources' ? [] : readerText(v, k)));
+  return [];
+}
+
+function wrongWeekdays(text, issueDate) {
+  const out = [];
+  const year = Number(issueDate.slice(0, 4));
+  for (const m of text.matchAll(/(\d{1,2})월 ?(\d{1,2})일 ?\(([월화수목금토일])\)/g)) {
+    const iso = (y) => `${y}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+    // 발행일에 가장 가까운 해로 본다 (12월 글에 나온 1월은 다음 해)
+    const date = [year - 1, year, year + 1].map(iso).sort((a, b) => Math.abs(daysBetween(issueDate, a)) - Math.abs(daysBetween(issueDate, b)))[0];
+    const real = clock.weekday(date);
+    if (real !== m[3]) out.push(`"${m[0]}": ${m[1]}월 ${m[2]}일은 ${real}요일이에요`);
+  }
+  return out;
+}
+
+function checkPlace(p, issue, errors, warnings) {
+  const at = p.name || '이름 없는 곳';
+  for (const f of ['name', 'short', 'what', 'reason', 'price', 'hours', 'where']) if (!String(p[f] || '').trim()) errors.push(`${at}: ${f} 정보가 비었어요`);
+  if (!p.booking || !String(p.booking.how || '').trim() || !/^https:\/\//.test(p.booking.url || '')) errors.push(`${at}: 예약 방법과 https 주소가 필요해요`);
+  else if (!['none', 'optional', 'required'].includes(p.booking.need)) errors.push(`${at}: 예약 구분은 none, optional, required 중 하나예요`);
+  if (!ICONS[p.icon]) errors.push(`${at}: 없는 그림 이름이에요 (${p.icon})`);
+
+  const evenings = p.evenings || [];
+  const badDay = evenings.flatMap((e) => e.days || []).find((d) => !clock.DAYS.includes(d));
+  if (badDay) errors.push(`${at}: 요일은 월·화·수·목·금·토·일로 적어요 (${badDay})`);
+  else if (!evenings.some((e) => clock.judge(e).ok)) {
+    const why = evenings.length ? clock.judge(evenings[0]).why : '저녁 운영 시간이 없어요';
+    errors.push(`${at}: 7시에 출발하면 갈 수 없어요. ${why}`);
+  }
+
+  const sources = p.sources || [];
+  if (!sources.length) errors.push(`${at}: 출처가 없어요`);
+  for (const s of sources) {
+    if (!/^https:\/\//.test(s.url || '')) errors.push(`${at}: 출처 주소는 https로 시작해야 해요`);
+    const age = daysBetween(s.checked, issue.date);
+    if (!(age <= FRESH_DAYS)) errors.push(`${at}: 확인한 지 ${FRESH_DAYS}일이 넘었어요 (${s.checked})`);
+  }
+  if (sources.length && !sources.some((s) => s.how === 'page')) warnings.push(`${at}: 검색으로만 확인했어요. 공식 페이지를 직접 열어 보세요`);
+}
+
+function check(issue, all = []) {
+  const errors = [];
+  const warnings = [];
+  const others = all.filter((i) => i.id !== issue.id);
+
+  if (!['places', 'guide'].includes(issue.kind)) errors.push(`kind는 places 또는 guide예요 (${issue.kind})`);
+  if (!plan.CATEGORIES[issue.category]) errors.push(`없는 분야예요 (${issue.category})`);
+  if (!issue.cover || !issue.cover.title) errors.push('표지 제목이 없어요');
+  if (!issue.why || !issue.why.title || !(issue.why.body || []).length) errors.push('추천 이유가 없어요');
+  if (!issue.caption || !issue.caption.hook) errors.push('캡션 첫 줄이 없어요');
+
+  if (issue.category !== 'intro') {
+    const should = plan.categoryFor(issue.date);
+    if (should !== issue.category) errors.push(`${issue.date}은 ${clock.weekday(issue.date)}요일이라 ${should ? plan.CATEGORIES[should].label : '발행이 없는 날'} 칸이에요`);
+  }
+  if (issue.expires && issue.expires < issue.date) errors.push(`발행일에 이미 유효 기간이 지났어요 (${issue.expires})`);
+
+  if (issue.kind === 'guide') {
+    if (!(issue.steps || []).length) errors.push('활용법 글에는 단계가 필요해요');
+    if (!issue.wrap || !issue.wrap.title) errors.push('활용법 글에는 정리 카드가 필요해요');
+    for (const s of issue.steps || []) if (s.icon && !ICONS[s.icon]) errors.push(`없는 그림 이름이에요 (${s.icon})`);
+  } else {
+    if (!(issue.places || []).length) errors.push('소개할 곳이 없어요');
+    for (const p of issue.places || []) checkPlace(p, issue, errors, warnings);
+  }
+
+  const n = cardCount(issue);
+  if (n > MAX_CARDS) errors.push(`카드가 ${n}장이에요. ${MAX_CARDS}장까지만 만들어요`);
+  if (((issue.caption && issue.caption.tags) || []).length > MAX_TAGS) errors.push(`해시태그는 ${MAX_TAGS}개까지예요`);
+
+  const text = readerText(issue).join('\n');
+  for (const re of BAIT) {
+    const m = re.exec(text);
+    if (m) errors.push(`댓글·팔로우 유도 문구가 있어요: "${m[0]}"`);
+  }
+  for (const w of HYPE) if (text.includes(w)) errors.push(`부풀린 말이 있어요: "${w}"`);
+  if (!issue.sponsor && PAID.test(text)) errors.push(`대가를 받았다는 말이 있는데 광고로 표시하지 않았어요: "${PAID.exec(text)[0]}"`);
+  if (issue.sponsor) {
+    const share = plan.adShare([...others, issue], issue.date);
+    if (share > MAX_AD_SHARE) errors.push(`최근 20편 중 광고가 ${Math.round(share * 100)}%예요. 20%까지만 실어요`);
+  }
+  errors.push(...wrongWeekdays(text, issue.date));
+
+  for (const p of issue.places || []) {
+    const again = others.find((o) => (o.places || []).some((q) => q.name === p.name) && Math.abs(daysBetween(o.date, issue.date)) <= REPEAT_DAYS);
+    if (again) warnings.push(`${p.name}: ${again.date} 글에서 이미 소개했어요`);
+  }
+  return { errors, warnings };
+}
+
+module.exports = { check, cardCount, MAX_CARDS };

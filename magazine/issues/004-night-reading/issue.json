@@ -1,0 +1,146 @@
+{
+  "id": "004-night-reading",
+  "kind": "places",
+  "category": "space",
+  "date": "2026-12-31",
+  "expires": "2027-03-31",
+  "sponsor": null,
+  "cover": {
+    "title": "밤 10시까지\n책 읽을 수\n있는 곳 3곳",
+    "sub": "두 곳은 무료, 한 곳은\n저녁 8시부터 반값이에요"
+  },
+  "why": {
+    "title": "퇴근하고 가도\n두 시간 반은 읽어요",
+    "body": [
+      "세 곳 모두 평일 밤 10시까지는 문을 열어요. 7시에 나와도 앉아서 읽을 시간이 충분합니다."
+    ]
+  },
+  "places": [
+    {
+      "name": "그래픽",
+      "short": "그래픽",
+      "icon": "comic",
+      "what": "이태원에 있는 만화책과 그래픽노블 서가",
+      "reason": "저녁 8시가 지나면 입장료가 절반으로 내려가요. 노트북을 못 쓰는 곳이라 조용합니다.",
+      "price": "20,000원, 20시부터는 10,000원",
+      "hours": "화~금 13:00~23:00, 토·일 11:00~23:00",
+      "where": "용산구 회나무로39길 33, 이태원역에서 약 700m",
+      "evenings": [
+        {
+          "days": [
+            "화",
+            "수",
+            "목",
+            "금",
+            "토",
+            "일"
+          ],
+          "type": "open",
+          "lastEntry": null,
+          "close": "23:00"
+        }
+      ],
+      "booking": {
+        "need": "optional",
+        "how": "캐치테이블에서 예약해요. 문의 070-4070-0204",
+        "url": "https://app.catchtable.co.kr/ct/shop/graphic"
+      },
+      "caution": "월요일은 쉬어요. 성인만 들어갈 수 있어요.",
+      "sources": [
+        {
+          "label": "캐치테이블 그래픽",
+          "url": "https://app.catchtable.co.kr/ct/shop/graphic",
+          "checked": "2026-12-23",
+          "how": "search"
+        }
+      ]
+    },
+    {
+      "name": "마포중앙도서관",
+      "short": "마포중앙",
+      "icon": "book",
+      "what": "자료열람실",
+      "reason": "평일에 밤 10시까지 여는 공공도서관이에요.",
+      "price": "무료",
+      "hours": "화~금 09:00~22:00, 토·일 09:00~20:00",
+      "where": "마포구 성산로 128, 6호선 마포구청역",
+      "evenings": [
+        {
+          "days": [
+            "화",
+            "수",
+            "목",
+            "금"
+          ],
+          "type": "open",
+          "lastEntry": null,
+          "close": "22:00"
+        }
+      ],
+      "booking": {
+        "need": "none",
+        "how": "그냥 들어가서 읽으면 돼요.",
+        "url": "https://mplib.mapo.go.kr"
+      },
+      "caution": "월요일과 공휴일은 쉬어요.",
+      "sources": [
+        {
+          "label": "마포중앙도서관 이용안내",
+          "url": "https://mplib.mapo.go.kr/mcl/MENU2077/CONT4368/contents.do",
+          "checked": "2026-12-23",
+          "how": "search"
+        }
+      ]
+    },
+    {
+      "name": "별마당 도서관",
+      "short": "별마당",
+      "icon": "shelf",
+      "what": "스타필드 코엑스몰 가운데",
+      "reason": "셋 중에 유일하게 월요일에도 열어요.",
+      "price": "무료",
+      "hours": "매일 10:30~22:00",
+      "where": "삼성역이나 봉은사역에서 코엑스몰로 연결돼요",
+      "evenings": [
+        {
+          "days": [
+            "월",
+            "화",
+            "수",
+            "목",
+            "금",
+            "토",
+            "일"
+          ],
+          "type": "open",
+          "lastEntry": null,
+          "close": "22:00"
+        }
+      ],
+      "booking": {
+        "need": "none",
+        "how": "그냥 들어가서 읽으면 돼요.",
+        "url": "https://m.starfield.co.kr/coexmall/library/intro"
+      },
+      "sources": [
+        {
+          "label": "스타필드 별마당 도서관 소개",
+          "url": "https://m.starfield.co.kr/coexmall/library/intro",
+          "checked": "2026-12-23",
+          "how": "search"
+        }
+      ]
+    }
+  ],
+  "caption": {
+    "hook": "평일 밤 10시까지 책을 읽을 수 있는 곳이 있어요.",
+    "body": "이태원 그래픽은 저녁 8시부터 입장료가 절반이고, 마포중앙도서관과 별마당 도서관은 무료예요.",
+    "tags": [
+      "퇴근후",
+      "서울책방",
+      "별마당도서관",
+      "마포중앙도서관",
+      "혼자놀기"
+    ]
+  }
+}

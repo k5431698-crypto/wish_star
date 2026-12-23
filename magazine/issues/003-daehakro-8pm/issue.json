@@ -1,0 +1,141 @@
+{
+  "id": "003-daehakro-8pm",
+  "kind": "places",
+  "category": "exhibit",
+  "date": "2026-12-30",
+  "expires": "2027-01-24",
+  "sponsor": null,
+  "cover": {
+    "title": "7시에 나와도\n안 늦는\n대학로 공연",
+    "sub": "평일 저녁 8시에 시작하는\n연극과 뮤지컬 세 편"
+  },
+  "why": {
+    "title": "7시 30분 공연은\n뛰어야 하니까요",
+    "body": [
+      "세 편 모두 평일 저녁 8시에 시작해요. 극장도 혜화역 1번 출구에서 걸어서 5분 안쪽입니다."
+    ]
+  },
+  "places": [
+    {
+      "name": "포쉬",
+      "short": "포쉬",
+      "icon": "mask",
+      "what": "연극, 1월 24일까지",
+      "reason": "화요일부터 금요일까지 매일 8시에 시작해서 날짜 고르기가 가장 쉬워요.",
+      "price": "일반석 66,000원, 시야제한석 30,000원",
+      "hours": "화~금 20:00 시작, 110분",
+      "where": "더굿씨어터, 혜화역 1번 출구에서 약 3분",
+      "evenings": [
+        {
+          "days": [
+            "화",
+            "수",
+            "목",
+            "금"
+          ],
+          "type": "show",
+          "start": "20:00",
+          "minutes": 110
+        }
+      ],
+      "booking": {
+        "need": "required",
+        "how": "티켓링크나 타임티켓에서 '포쉬'를 찾아 예매해요.",
+        "url": "https://timeticket.co.kr/product/7508"
+      },
+      "sources": [
+        {
+          "label": "타임티켓 포쉬",
+          "url": "https://timeticket.co.kr/product/7508",
+          "checked": "2026-12-23",
+          "how": "search"
+        }
+      ]
+    },
+    {
+      "name": "마하고니",
+      "short": "마하고니",
+      "icon": "note",
+      "what": "뮤지컬, 1월 24일까지",
+      "reason": "쉬는 시간 없이 110분이라 10시 전에 극장을 나올 수 있어요.",
+      "price": "R석 77,000원, S석 66,000원, A석 55,000원",
+      "hours": "화~금 20:00 시작, 110분",
+      "where": "링크아트센터 페이코홀, 혜화역 1번 출구에서 약 5분",
+      "evenings": [
+        {
+          "days": [
+            "화",
+            "수",
+            "목",
+            "금"
+          ],
+          "type": "show",
+          "start": "20:00",
+          "minutes": 110
+        }
+      ],
+      "booking": {
+        "need": "required",
+        "how": "예스24 티켓에서 '마하고니'를 찾아 예매해요.",
+        "url": "https://m.ticket.yes24.com/Perf/60316"
+      },
+      "sources": [
+        {
+          "label": "예스24 티켓 마하고니",
+          "url": "https://m.ticket.yes24.com/Perf/60316",
+          "checked": "2026-12-23",
+          "how": "search"
+        }
+      ],
+      "caution": "수요일과 금요일은 오후 4시에도 해요. 표를 살 때 시간을 확인하세요."
+    },
+    {
+      "name": "오셀로와 이아고",
+      "short": "오셀로",
+      "icon": "curtain",
+      "what": "뮤지컬, 1월 14일부터 4월 4일까지",
+      "reason": "세 편 중에 가장 짧아요. 90분이라 9시 30분이면 끝납니다.",
+      "price": "R석 88,000원, S석 77,000원, A석 66,000원",
+      "hours": "화~금 20:00 시작, 90분",
+      "where": "NOL 씨어터 대학로, 혜화역 1번 출구에서 약 5분",
+      "evenings": [
+        {
+          "days": [
+            "화",
+            "수",
+            "목",
+            "금"
+          ],
+          "type": "show",
+          "start": "20:00",
+          "minutes": 90
+        }
+      ],
+      "booking": {
+        "need": "required",
+        "how": "NOL 티켓이나 티켓링크에서 '오셀로와 이아고'를 찾아 예매해요.",
+        "url": "https://www.ticketlink.co.kr/product/64855"
+      },
+      "sources": [
+        {
+          "label": "티켓링크 오셀로와 이아고",
+          "url": "https://www.ticketlink.co.kr/product/64855",
+          "checked": "2026-12-23",
+          "how": "search"
+        }
+      ],
+      "caution": "첫 공연이 1월 14일이에요."
+    }
+  ],
+  "caption": {
+    "hook": "퇴근하고 뛰지 않아도 되는 8시 공연만 모았어요.",
+    "body": "7시에 나와 30분 이동하면 30분이 남습니다. 세 편 모두 혜화역 1번 출구로 나가면 돼요.",
+    "tags": [
+      "퇴근후",
+      "대학로공연",
+      "대학로연극",
+      "뮤지컬",
+      "평일공연"
+    ]
+  }
+}

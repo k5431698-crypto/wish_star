@@ -1,0 +1,113 @@
+/* 카드 한 장은 1080×1350px. 폰에서는 약 1/3 크기로 보이므로 본문은 36px 아래로 내리지 않는다. */
+@font-face { font-family: 'Wanted Sans'; src: url(FONT) format('woff2'); font-weight: 400 1000; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 1080px; background: #fff; }
+.card { --k: 1; position: relative; width: 1080px; overflow: hidden; background: #fff; color: #14151A; font-family: 'Wanted Sans', sans-serif; font-weight: 500; letter-spacing: -.02em; line-height: 1.45; word-break: keep-all; overflow-wrap: break-word; }
+.card.full { background: var(--ground); color: var(--on); }
+.under, .stop { position: absolute; }
+.under { left: 0; top: 0; }
+h1, h2 { font-weight: 900; letter-spacing: -.045em; line-height: 1.1; text-wrap: balance; }
+i, em { font-style: normal; }
+.lead span, .reason span, dd span, li p span, .prompt span { display: block; text-wrap: balance; }
+.prompt span { text-wrap: pretty; }
+
+.tile { display: grid; place-items: center; flex: none; border-radius: 9%; background: var(--tile); color: var(--fig); --tile-hole: var(--tile); }
+.tile svg { width: 78%; height: 78%; display: block; }
+.ad { display: inline-flex; align-items: center; gap: 16px; width: fit-content; padding: 8px 22px; border-radius: 8px; background: #14151A; color: #fff; font-size: 40px; font-weight: 900; line-height: 1.3; }
+.ad i { font-weight: 600; font-size: 34px; }
+.full .ad { background: #fff; color: #14151A; }
+
+/* 표지 */
+.cover .text { position: absolute; left: 72px; top: 72px; bottom: 72px; width: 705px; display: flex; flex-direction: column; align-items: flex-start; }
+.brand { font-size: 36px; font-weight: 600; line-height: 1.35; }
+.brand b { display: block; font-size: 50px; font-weight: 900; letter-spacing: -.04em; line-height: 1.2; }
+.cover h1 { margin-top: 78px; margin-left: -5px; font-size: 172px; line-height: 1.08; width: 100%; text-wrap: initial; }
+.cover .ad { margin-top: 40px; }
+.cover .ad + h1 { margin-top: 32px; }
+.cover .sub { margin-top: auto; font-size: 44px; font-weight: 600; line-height: 1.4; }
+.tall .text { top: 262px; bottom: 262px; }
+.tall h1 { margin-top: 150px; }
+.tall .sub { margin-top: 56px; font-size: 48px; }
+
+/* 안쪽 카드 */
+.body { position: absolute; left: 72px; right: 72px; top: 72px; bottom: 230px; display: flex; flex-direction: column; justify-content: space-between; gap: 26px; }
+.band { position: absolute; left: 0; right: 0; top: 0; height: 304px; padding: 0 72px; display: flex; align-items: center; justify-content: space-between; gap: 40px; background: var(--ground); color: var(--on); }
+.band h2 { font-size: 84px; }
+.band p { margin-top: 14px; font-size: 40px; font-weight: 600; line-height: 1.35; }
+.band .no { margin: 0 0 10px; font-weight: 800; }
+.place .body, .step .body { top: 344px; }
+.step .body, .sheet .body, .booking .body { justify-content: flex-start; gap: 44px; }
+.step .band h2 { font-size: 74px; }
+.label { font-size: 38px; font-weight: 800; }
+.label, .meta, .head { display: flex; justify-content: space-between; align-items: center; }
+.label .ad, .meta .ad { font-size: 32px; padding: 4px 16px; }
+.label .ad i, .meta .ad i { font-size: 28px; }
+.body > .ad, .body > div > .ad { margin-bottom: 20px; }
+.head .ad { margin: 0 !important; }
+.name { font-weight: 900; letter-spacing: -.04em; color: #14151A; }
+.meta .name { font-size: 32px; }
+.why h2 { margin-top: 26px; font-size: 92px; }
+.sheet h2 { font-size: 92px; }
+.lead { margin-top: 24px; font-size: calc(43px * var(--k)); line-height: 1.5; }
+.why .lead:first-of-type { margin-top: 36px; }
+.reason { font-size: calc(46px * var(--k)); font-weight: 700; line-height: 1.4; letter-spacing: -.03em; }
+.meta { font-size: 28px; color: #5A5F6E; }
+.full .meta { color: inherit; font-size: 30px; }
+.note { margin-top: 26px; font-size: 32px; line-height: 1.45; color: #5A5F6E; text-wrap: pretty; }
+
+.week, .rows { font-variant-numeric: tabular-nums; }
+.week { width: 100%; border-collapse: separate; border-spacing: 8px; table-layout: fixed; }
+.week th { font-size: 34px; font-weight: 700; }
+.week thead th:first-child { width: 170px; }
+.week tbody th { text-align: left; font-weight: 800; white-space: nowrap; }
+.week td { height: 84px; border-radius: 8px; text-align: center; font-size: 31px; font-weight: 800; letter-spacing: -.045em; }
+.week .yes { background: var(--ground); color: var(--on); }
+.week .no { background: #F0F1F4; }
+
+.evening p { font-size: calc(38px * var(--k)); white-space: nowrap; }
+.evening p b { font-weight: 800; }
+.bar { position: relative; height: 84px; margin-top: 22px; background: #F0F1F4; border-radius: 8px; }
+.gated .bar { margin-top: 64px; }
+.bar span { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 800; white-space: nowrap; }
+.bar .end { justify-content: flex-start; padding-left: 18px; }
+.bar .move { background: repeating-linear-gradient(135deg, #C6CAD4 0 6px, #E4E6EB 6px 16px); border-radius: 8px 0 0 8px; }
+.bar .slack { background: #D9DCE3; }
+.bar .stay, .bar .show { background: var(--ground); color: var(--on); font-size: 40px; border-radius: 0 8px 8px 0; border-left: 4px solid #fff; }
+.bar em { position: absolute; top: -16px; bottom: 0; width: 6px; margin-left: -3px; background: linear-gradient(#14151A 16px, var(--on) 16px); }
+.bar em b { position: absolute; left: 0; bottom: 100%; padding-bottom: 4px; font-size: 32px; font-weight: 800; white-space: nowrap; line-height: 1.2; }
+.axis { position: relative; height: 40px; margin-top: 10px; font-size: 30px; font-weight: 600; color: #5A5F6E; }
+.axis i { position: absolute; transform: translateX(-50%); }
+.axis i:first-child { transform: none; }
+.axis i:last-child { transform: translateX(-100%); }
+
+dl { display: grid; gap: calc(14px * var(--k)); font-size: calc(38px * var(--k)); line-height: 1.4; }
+dl div { display: grid; grid-template-columns: 108px 1fr; }
+dt { font-weight: 800; }
+
+.prompt { flex: 1; padding: calc(36px * var(--k)) 44px; border-radius: 12px; background: #F0F1F4; font-size: calc(39px * var(--k)); line-height: 1.5; }
+.prompt span + span { margin-top: .3em; }
+
+.rows { width: 100%; border-collapse: collapse; font-size: calc(38px * var(--k)); }
+.rows th { padding: 0 20px 14px; text-align: left; font-weight: 800; }
+.rows th, .rows td { white-space: nowrap; }
+.rows td { padding: calc(24px * var(--k)) 20px; border-top: 2px solid #D9DCE3; }
+.rows .mark td { background: var(--ground); color: var(--on); font-weight: 800; border-color: var(--ground); }
+.rows .mark + tr td { border-top-color: transparent; }
+
+.booking h2 { font-size: 100px; }
+ul { list-style: none; display: grid; gap: calc(38px * var(--k)); }
+li { display: grid; grid-template-columns: auto 1fr; gap: 30px; align-items: start; }
+li .tile { width: calc(112px * var(--k)); height: calc(112px * var(--k)); }
+h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; font-size: calc(43px * var(--k)); font-weight: 800; letter-spacing: -.035em; line-height: 1.25; }
+h3 b { flex: none; font-size: calc(36px * var(--k)); }
+li p { margin-top: 8px; font-size: calc(37px * var(--k)); line-height: 1.4; }
+li .url { margin-top: 4px; font-size: calc(32px * var(--k)); overflow-wrap: anywhere; }
+.booking .meta { margin-top: auto; }
+.wrap h2 { font-size: 116px; }
+.wrap .lead { font-size: calc(50px * var(--k)); line-height: 1.45; }
+
+/* 노선도 띠 */
+.strip { position: absolute; left: 0; right: 0; bottom: 0; height: 200px; background: var(--ground); color: var(--on); }
+.strip svg { position: absolute; left: 0; bottom: 0; }
+.strip span { position: absolute; top: 118px; transform: translateX(-50%); text-align: center; font-size: 30px; font-weight: 600; white-space: nowrap; }
+.strip .here { font-weight: 900; }

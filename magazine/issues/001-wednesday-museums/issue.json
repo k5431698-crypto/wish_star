@@ -1,0 +1,65 @@
+{
+  "id": "001-wednesday-museums",
+  "kind": "places",
+  "category": "exhibit",
+  "date": "2026-12-28",
+  "expires": "2027-04-11",
+  "sponsor": null,
+  "cover": {
+    "title": "수요일엔\n밤 9시까지\n여는 전시 3곳",
+    "sub": "저녁 8시까지만 들어가면\n한 시간은 볼 수 있어요"
+  },
+  "why": {
+    "title": "수요일만\n비워 두면 돼요",
+    "body": ["미술관은 대부분 저녁 6시쯤 닫아요. 아래 세 곳은 수요일과 토요일에 9시까지 엽니다."]
+  },
+  "places": [
+    {
+      "name": "국립중앙박물관", "short": "국중박", "icon": "jar", "what": "상설전시관",
+      "reason": "셋 중에 가장 늦게까지 들어갈 수 있어요. 8시 30분에 도착해도 됩니다.",
+      "price": "상설전시 무료, 특별전은 유료",
+      "hours": "수·토 09:30~21:00, 입장 마감 20:30",
+      "where": "이촌역 2번 출구에서 걸어서 약 10분",
+      "evenings": [
+        { "days": ["수", "토"], "type": "open", "lastEntry": "20:30", "close": "21:00" },
+        { "days": ["월", "화", "목", "금", "일"], "type": "open", "lastEntry": "17:00", "close": "17:30" }
+      ],
+      "booking": { "need": "none", "how": "상설전시는 예약 없이 바로 들어가요.", "url": "https://www.museum.go.kr" },
+      "caution": "1월 1일은 쉬어요.",
+      "sources": [{ "label": "국립중앙박물관 공식 X 공지", "url": "https://x.com/The_NMK/status/2032284470594978028", "checked": "2026-12-23", "how": "search" }]
+    },
+    {
+      "name": "국립현대미술관 서울", "short": "서울관", "icon": "arches", "what": "〈읽기의 기술〉 4월 11일까지",
+      "reason": "수요일과 토요일은 저녁 6시부터 입장료를 안 받아요.",
+      "price": "18시부터 무료, 그 전에는 2,000원",
+      "hours": "수·토 10:00~21:00, 입장 마감 20:00",
+      "where": "안국역 1번 출구에서 걸어서 약 13분",
+      "evenings": [
+        { "days": ["수", "토"], "type": "open", "lastEntry": "20:00", "close": "21:00" },
+        { "days": ["월", "화", "목", "금", "일"], "type": "open", "lastEntry": "17:00", "close": "18:00" }
+      ],
+      "booking": { "need": "none", "how": "현장에서 표를 받아 들어가요. 서도호 전시는 시간을 정해 따로 예약해야 해요.", "url": "https://www.mmca.go.kr" },
+      "caution": "1월 1일은 쉬어요.",
+      "sources": [{ "label": "국립현대미술관 서울 관람안내", "url": "https://www.mmca.go.kr/seoul/viewingInfo/information.do", "checked": "2026-12-23", "how": "search" }]
+    },
+    {
+      "name": "국립현대미술관 덕수궁", "short": "덕수궁", "icon": "palace", "what": "〈파리의 이방인〉 5월 9일까지",
+      "reason": "미술관이 덕수궁 안에 있어서 나오는 길에 밤의 궁까지 걸을 수 있어요.",
+      "price": "18시부터 전시 무료, 덕수궁 입장료 1,000원",
+      "hours": "수·토 10:00~21:00, 대한문 입장 마감 20:00",
+      "where": "시청역 1번 출구 옆 덕수궁 안",
+      "evenings": [
+        { "days": ["수", "토"], "type": "open", "lastEntry": "20:00", "close": "21:00" },
+        { "days": ["화", "목", "금", "일"], "type": "open", "lastEntry": "17:00", "close": "18:00" }
+      ],
+      "booking": { "need": "none", "how": "대한문에서 덕수궁 표를 사서 들어가요.", "url": "https://www.mmca.go.kr/deoksugung" },
+      "caution": "월요일과 1월 1일은 쉬어요.",
+      "sources": [{ "label": "국립현대미술관 덕수궁 관람안내", "url": "https://www.mmca.go.kr/deoksugung/viewingInfo/information.do", "checked": "2026-12-23", "how": "search" }]
+    }
+  ],
+  "caption": {
+    "hook": "수요일 저녁 7시에 퇴근해도 전시를 볼 수 있어요.",
+    "body": "국립중앙박물관과 국립현대미술관 두 곳은 수요일과 토요일에 밤 9시까지 문을 엽니다. 국립현대미술관은 저녁 6시부터 입장료도 안 받아요.",
+    "tags": ["퇴근후", "서울전시", "야간개장", "국립중앙박물관", "국립현대미술관"]
+  }
+}
