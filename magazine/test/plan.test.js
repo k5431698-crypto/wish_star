@@ -76,3 +76,9 @@ test('소개 글은 남은 첫 발행일로 따라간다', () => {
   const issues = queue([['intro', 'intro', '2026-12-28'], ['mon', 'exhibit', '2026-12-28']]);
   assert.deepEqual(moved(plan.reflow(issues, { today: '2027-01-02' })), { intro: '2027-01-04', mon: '2027-01-04' });
 });
+
+test('피드에서 앞뒤로 놓이는 글을 날짜 차례로 고른다', () => {
+  const all = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-04', '2027-01-05', '2027-01-06'].map((date, i) => ({ id: `00${i}-a`, date, ...(i === 3 ? { hold: true } : {}) }));
+  assert.deepStrictEqual(plan.around(all[4], all).map((i) => i.id), ['000-a', '001-a', '002-a', '004-a', '005-a', '006-a']); // 보류한 글은 빼고, 앞 셋과 뒤 둘
+  assert.deepStrictEqual(plan.around(all[0], all).map((i) => i.id), ['000-a', '001-a', '002-a']);
+});

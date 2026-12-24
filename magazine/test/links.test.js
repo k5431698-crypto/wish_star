@@ -120,10 +120,10 @@ const pictured = () => issue({ cover: { title: '천 원짜리\n밤 산책', sub:
 test('글마다 인스타그램에서 본 표지와 그 색을 붙인다', () => {
   const html = links([pictured()], ['900-sample'], '2027-01-04', { list: shots, thumbs: { '900-sample': 'data:image/jpeg;base64,THUMB' } });
   assert.match(html, /<summary><img src="data:image\/jpeg;base64,THUMB" alt=""/);
-  assert.match(html, /--light:#B6DDFD;--dark:#0D1517/);
-  const own = issue({ cover: { title: '가', sub: '나', photo: 'night', light: '#FFE3A0' } });
-  assert.match(links([own], ['900-sample'], '2027-01-04', { list: shots }), /--light:#FFE3A0;--dark:#0D1517/); // 손으로 고친 색이 먼저다
+  assert.match(html, /--light:#FF8FBF"/);
+  assert.match(links([issue({ ink: '하늘' })], ['900-sample'], '2027-01-04', { list: shots }), /--light:#7CC8FF"/);
   assert.doesNotMatch(links([pictured()], ['900-sample'], '2027-01-04'), /<summary><img/); // 조각이 없어도 열린다
+  assert.doesNotMatch(html, /<svg/); // 그림 칸을 세우지 않는다. 글로 충분하다
 });
 
 test('실은 글에 쓴 사진만 출처와 이용 조건을 링크로 밝힌다', () => {

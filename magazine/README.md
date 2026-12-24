@@ -1,6 +1,6 @@
 # 일곱시반
 
-퇴근 후 3시간을 잘 쓰는 사람들을 위한 인스타그램 매거진입니다. 저녁 7시에 나와도 갈 수 있는 곳만 골라서 가격, 시간, 위치, 예약 방법을 카드로 만듭니다. 표지는 실제 사진 한 장과 짧은 제목 하나입니다.
+퇴근 후 3시간을 잘 쓰는 사람들을 위한 인스타그램 매거진입니다. 저녁 7시에 나와도 갈 수 있는 곳만 골라서 가격, 시간, 위치, 예약 방법을 카드로 만듭니다. 글마다 표지 짜임과 색이 다르고, 사진은 사람이 그 자리에서 찍은 것을 씁니다.
 
 평일 아침마다 Claude가 글 한 편을 만들고, 사람이 사실을 확인한 뒤에 올립니다.
 
@@ -39,7 +39,7 @@ node --test                         테스트
 
 사진은 비공개 편집실에 보관하고 저장소에는 넣지 않습니다. 그래서 저장소의 본보기 글은 사진 없이 그려집니다. 쓸 수 있는 라이선스인지는 도구가 읽어서 가리고, 찍은 사람과 조건은 카드와 캡션과 링크 모음에 적습니다.
 
-글꼴은 원티드 산스와 Noto Serif KR이고, 둘 다 SIL Open Font License 1.1입니다.
+글꼴은 고딕 A1, 원티드 산스, 나눔명조, 나눔손글씨 펜이고, 모두 SIL Open Font License 1.1입니다. 손글씨는 프롬프트의 빈칸과 사람이 직접 남긴 한마디에만 씁니다.
 
 ## 참고한 자료
 
@@ -48,3 +48,5 @@ node --test                         테스트
 - [anthropics/skills](https://github.com/anthropics/skills)의 디자인 안내
 - [blacktwist/social-media-skills](https://github.com/blacktwist/social-media-skills)의 카드뉴스, 첫 문장, 캡션 안내
 - [Creative Bloq, 눈에 띄는 잡지 표지 만들기](https://www.creativebloq.com/advice/how-to-design-a-striking-magazine-cover)
+- [epoko77-ai/im-not-ai](https://github.com/epoko77-ai/im-not-ai)와 [dotoricode/korean-humanizer](https://github.com/dotoricode/korean-humanizer)의 한국어 글에서 기계가 쓴 티를 찾는 기준
+- [pbakaus/impeccable](https://github.com/pbakaus/impeccable), [referodesign/refero_skill](https://github.com/referodesign/refero_skill), [Laith0003/ux-skill](https://github.com/Laith0003/ux-skill/wiki/Anti-AI-slop-ban-list)의 기계가 만든 디자인에서 되풀이되는 모양 목록

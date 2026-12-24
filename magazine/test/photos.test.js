@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { album, find, problem, credit, label, tones, contrast, accept, used } = require('../lib/photos');
+const { album, find, problem, credit, label, accept, used } = require('../lib/photos');
 
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'mag-photos-'));
 const rec = (patch = {}) => ({ file: 'a.jpg', by: '문화재청', licence: '공공누리 1유형', source: 'https://example.org/a', kind: 'place', shows: '밤의 온실', taken: '2013', light: '#FFD98A', dark: '#071633', ...patch });
@@ -60,19 +60,6 @@ test('장소 카드에는 사진이 무엇을 찍은 것인지도 적는다', ()
   assert.strictEqual(label(rec({ kind: 'mood', by: 'Adobe Stock', licence: 'Adobe Stock' })), '참고 사진 Adobe Stock');
 });
 
-test('사진의 불빛과 어둠에서 두 색을 뽑고, 두 색은 늘 또렷이 갈린다', () => {
-  const night = [...Array(80).fill([8, 14, 40]), ...Array(20).fill([255, 190, 90])]; // 남색 밤, 주황 불빛
-  const { light, dark } = tones(night);
-  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const [r, , b] = rgb(light);
-  assert.ok(r > b + 40, `불빛은 따뜻해야 한다 ${light}`);
-  assert.ok(rgb(dark)[2] > rgb(dark)[0], `어둠은 푸르러야 한다 ${dark}`);
-  for (const px of [night, Array(50).fill([128, 128, 128]), Array(50).fill([250, 250, 250]), Array(50).fill([0, 0, 0])]) {
-    const t = tones(px);
-    assert.ok(contrast(t.light, t.dark) >= 9, JSON.stringify(t));
-  }
-});
-
 test('편집실에서 받은 사진 파일은 내용으로 짝을 찾아 제자리에 넣는다', () => {
   const dir = temp();
   const from = temp();
@@ -99,7 +86,9 @@ test('사진첩의 파일 이름은 폴더 밖을 가리킬 수 없다', () => {
 });
 
 test('표지, 추천 이유, 장소, 단계에 쓴 사진을 모두 찾는다', () => {
-  const issue = { cover: { photo: 'a' }, why: { photo: 'b' }, places: [{ name: '가나 미술관', photo: 'c' }, { name: '다라' }], steps: [{ title: '시간을\n적어요', photo: 'd' }] };
+  const issue = { cover: { photo: 'a', layout: 'full' }, why: { photo: 'b' }, places: [{ name: '가나 미술관', photo: 'c' }, { name: '다라' }], steps: [{ title: '시간을\n적어요', photo: 'd' }] };
   assert.deepStrictEqual(used(issue), [{ name: 'a', where: 'cover', at: '표지' }, { name: 'b', where: 'why', at: '추천 이유' }, { name: 'c', where: 'place', at: '가나 미술관' }, { name: 'd', where: 'step', at: '시간을 적어요' }]);
   assert.deepStrictEqual(used({ cover: {} }), []);
+  assert.deepStrictEqual(used({ cover: { layout: 'sheet', photos: ['a', 'b'] } }).map((u) => [u.name, u.where]), [['a', 'page'], ['b', 'page']]);
+  assert.deepStrictEqual(used({ cover: { layout: 'word', photo: 'a' } }), []);
 });

@@ -34,9 +34,9 @@ function deskPost(issue, files, all = [issue], shots = {}) {
       official: p.sources.some((s) => s.how === 'page'),
     })),
     prompts: (issue.steps || []).filter((s) => s.prompt).map((s) => ({ title: flat(s.title), text: s.prompt })),
-    photos: used(issue).filter((u) => shots[u.name]).map(({ name, at: spot }) => {
-      const p = shots[name];
-      return { where: spot, text: label(p), shows: p.shows, place: p.kind === 'place', url: p.source || null, terms: licence(p.licence).link };
+    photos: [...new Set(used(issue).map((u) => u.name))].filter((name) => shots[name]).map((name) => { // 한 사진을 두 자리에 써도 확인은 한 번만 한다
+      const p = shots[name], spots = used(issue).filter((u) => u.name === name).map((u) => u.at);
+      return { where: [...new Set(spots)].join(', '), text: label(p), shows: p.shows, place: p.kind === 'place', url: p.source || null, terms: licence(p.licence).link };
     }),
     warnings: check(issue, all, shots).warnings,
   };

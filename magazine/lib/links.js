@@ -3,7 +3,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const clock = require('./clock');
-const { icon } = require('./icons');
 const { CATEGORIES, HOLIDAYS } = require('./plan');
 const { colours, esc, glue } = require('./cards');
 const { credits, licence } = require('./photos');
@@ -34,10 +33,10 @@ function stop(p, paid) {
   const dates = { from: p.from, until: p.until, closed: shut.join(' ') };
   const data = Object.entries(dates).filter(([, v]) => v).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('');
   const label = p.booking.need === 'none' ? '안내 페이지 보기' : '예약 페이지 보기';
-  return `<li data-when="${esc(JSON.stringify(when(p)))}"${data}><span class="tile">${icon(p.icon)}</span><div>
+  return `<li data-when="${esc(JSON.stringify(when(p)))}"${data}>
 <h3>${esc(p.name)}</h3><p>${parts(p.what)}</p>
 <p class="time">${parts(p.hours)}</p><p>${parts(p.price)}</p><p>${parts(p.where)}</p>${p.caution ? `<p class="care">${esc(glue(flat(p.caution)))}</p>` : ''}
-<a href="${esc(p.booking.url)}" target="_blank" rel="noopener${paid ? ' sponsored' : ''}" aria-label="${esc(p.name)} ${label}">${label}</a></div></li>`;
+<a href="${esc(p.booking.url)}" target="_blank" rel="noopener${paid ? ' sponsored' : ''}" aria-label="${esc(p.name)} ${label}">${label}</a></li>`;
 }
 
 function post(issue, at, today, { list, thumbs }) {
@@ -46,7 +45,7 @@ function post(issue, at, today, { list, thumbs }) {
   const prompt = (issue.steps || []).map((s) => s.prompt).filter(Boolean).join('\n\n');
   const due = `${issue.date}T${POST_AT}`;
   const paid = issue.sponsor ? `<em>광고 · ${esc(issue.sponsor.name)}</em>` : '';
-  return `<details id="${esc(issue.id)}" class="post" style="--light:${esc(t.light)};--dark:${esc(t.dark)}" data-at="${due}"${at < UNFOLDED ? ' open' : ''}${issue.date >= today ? ' hidden' : ''}>
+  return `<details id="${esc(issue.id)}" class="post" style="--light:${esc(t.light)}" data-at="${due}"${at < UNFOLDED ? ' open' : ''}${issue.date >= today ? ' hidden' : ''}>
 <summary>${thumbs[issue.id] ? `<img src="${esc(thumbs[issue.id])}" alt="" width="72" height="90">` : ''}<small>${dayText(issue.date)}, ${CATEGORIES[issue.category].label}${paid}</small><b>${esc(flat(issue.cover.title))}</b></summary>
 ${places.length ? `<ol class="stops">${places.map((p) => stop(p, paid)).join('')}</ol>` : ''}${prompt ? `<div class="ask"><p>${esc(flat(issue.cover.sub))}</p><pre id="p-${esc(issue.id)}">${esc(prompt)}</pre><button type="button" data-copy="p-${esc(issue.id)}">프롬프트 복사</button></div>` : ''}
 </details>`;
@@ -77,7 +76,7 @@ function links(all, ids, today, { list = {}, thumbs = {} } = {}) {
 <meta name="claude:search" content="퇴근 후 매거진 '일곱시반'의 링크 모음. 인스타그램에 올린 전시, 공연, 체험, 공간 글의 예약 페이지를 열고 AI 프롬프트를 복사한다. 날짜를 누르면 그날 저녁 7시에 나와도 갈 수 있는 곳만 남는다. 표지 사진이 붙은 프로필 링크 페이지.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/wanted-sans@1.0.3/fonts/webfonts/variable/split/WantedSansVariable.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@900&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@900&amp;display=swap">
 <style>
 ${css}</style>
 </head>

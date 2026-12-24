@@ -1,14 +1,16 @@
 // 발행 전 검사. errors가 하나라도 있으면 내보내지 않는다.
 const clock = require('./clock');
 const plan = require('./plan');
-const { ICONS } = require('./icons');
-const { problem, used } = require('./photos');
+const { LAYOUTS, coverPhotos, layoutOf, problem, used } = require('./photos');
+const { INKS, inkName } = require('./cards');
+const { voice } = require('./voice');
 
 const FRESH_DAYS = 14;
 const MAX_CARDS = 10;
 const MAX_TAGS = 5; // 인스타그램이 2025년 12월부터 게시물당 5개로 제한
 const MAX_AD_SHARE = 0.2;
 const REPEAT_DAYS = 30;
+const FULL_WIDTH = 1080; // 화면을 채우는 표지에 쓸 사진의 가장 작은 폭
 
 const BAIT = [/댓글(에|로|창에)?[^.\n]{0,20}(남기|달아|적어|써)/, /팔로우(하면|하시면|해야|한 분)/, /(DM|디엠)[^.\n]{0,8}(주|보내|문의)/i, /(저장|공유|좋아요)하(면|시면)[^.\n]{0,12}(드려|보내)/];
 const HYPE = ['인생', '핫플', '역대급', '무조건', '꼭 가', '미쳤', '미친', '최고의', '유일한', '대박', '강추'];
@@ -16,6 +18,7 @@ const HYPE = ['인생', '핫플', '역대급', '무조건', '꼭 가', '미쳤',
 const DULL = [/만나 ?(보세요|볼 수)/, /특별한 (경험|시간|하루|순간)/, /단순한 [^.\n]{1,20} 아니라/, /놓치지 마세요/, /지금 바로/, /[—–]/];
 const FEEL = /조용(하|해|한)|분위기(가|도)? ?(좋|있)|아늑|편안|(의자|자리|좌석)[가도] 편|맛있|친절/;
 const TITLE_LINE = 7; // 표지 제목 한 줄의 글자 수(띄어쓰기 포함). 넘으면 글자가 작아진다
+const TITLE_LINES = 3;
 const HOOK = 60;
 const PAID = /협찬|제공받|원고료|초대받|유료 ?광고/;
 
@@ -29,7 +32,7 @@ function cardCount(issue) {
 
 // 독자가 보게 될 글자만 모은다. 출처 주소처럼 화면에 안 나오는 값은 뺀다.
 function readerText(node, key = '') {
-  if (typeof node === 'string') return ['url', 'checked', 'id', 'date', 'expires', 'from', 'until', 'closed', 'icon', 'type', 'kind', 'category', 'photo', 'focus', 'at', 'light', 'dark'].includes(key) ? [] : [node];
+  if (typeof node === 'string') return ['url', 'checked', 'id', 'date', 'expires', 'from', 'until', 'closed', 'type', 'kind', 'category', 'photo', 'photos', 'focus', 'focuses', 'at', 'light', 'dark', 'ink', 'layout', 'face', 'ground', 'icon'].includes(key) ? [] : [node];
   if (Array.isArray(node)) return node.flatMap((x) => readerText(x, key));
   if (node && typeof node === 'object') return Object.entries(node).flatMap(([k, v]) => (k === 'sponsor' || k === 'sources' ? [] : readerText(v, k)));
   return [];
@@ -53,7 +56,6 @@ function checkPlace(p, issue, errors, warnings) {
   for (const f of ['name', 'short', 'what', 'reason', 'price', 'hours', 'where']) if (!String(p[f] || '').trim()) errors.push(`${at}: ${f} 정보가 비었어요`);
   if (!p.booking || !String(p.booking.how || '').trim() || !/^https:\/\//.test(p.booking.url || '')) errors.push(`${at}: 예약 방법과 https 주소가 필요해요`);
   else if (!['none', 'optional', 'required'].includes(p.booking.need)) errors.push(`${at}: 예약 구분은 none, optional, required 중 하나예요`);
-  if (!ICONS[p.icon]) errors.push(`${at}: 없는 그림 이름이에요 (${p.icon})`);
 
   const evenings = p.evenings || [];
   const badDay = evenings.flatMap((e) => e.days || []).find((d) => !clock.DAYS.includes(d));
@@ -78,6 +80,32 @@ function checkPlace(p, issue, errors, warnings) {
   if (sources.length && !sources.some((s) => s.how === 'page')) warnings.push(`${at}: 검색으로만 확인했어요. 공식 페이지를 직접 열어 보세요`);
 }
 
+// 피드에서 바로 옆에 놓이는 앞뒤 글
+function neighbours(issue, others) {
+  const line = others.filter((o) => o.id !== issue.id && !o.hold);
+  const before = line.filter((o) => o.date < issue.date).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  const after = line.filter((o) => o.date >= issue.date).sort((a, b) => (a.date < b.date ? -1 : 1))[0];
+  return [before, after].filter(Boolean);
+}
+
+// 같은 틀로 찍어 낸 것처럼 보이지 않게, 옆 글과 표지 짜임과 색을 다르게 한다
+function checkLook(issue, others, errors, warnings) {
+  const c = issue.cover || {};
+  if (c.layout && !LAYOUTS.includes(c.layout)) { errors.push(`없는 짜임이에요 (${c.layout}). ${LAYOUTS.join(', ')} 가운데 하나를 고르세요`); return; }
+  if (c.at && !['top', 'bottom', 'left', 'right'].includes(c.at)) errors.push(`cover.at은 top, bottom, left, right 가운데 하나예요 (${c.at})`);
+  if (issue.ink && !INKS[issue.ink]) errors.push(`없는 색이에요 (${issue.ink}). ${Object.keys(INKS).join(', ')} 가운데 하나를 고르세요`);
+  if (c.layout === 'sheet' && ![2, 3].includes(coverPhotos(issue).length)) errors.push('사진을 나눠 싣는 표지(sheet)에는 사진이 두세 장 필요해요');
+  // full은 가로 제목과 세로 제목이, page는 글자 자리가 다르면 다른 짜임으로 본다
+  const look = (i) => { const [l, { at = 'bottom' }] = [layoutOf(i.cover), i.cover || {}]; return l === 'page' ? `page ${at}` : l === 'full' && /left|right/.test(at) ? 'full 세로' : l; };
+  const [mine, near] = [look(issue), neighbours(issue, others)];
+  const twin = near.find((o) => look(o) === mine);
+  if (twin) warnings.push(`옆 글과 표지 짜임이 같아요 (${mine}, ${twin.date}). cover.layout이나 cover.at을 바꾸세요`);
+  const tint = near.find((o) => inkName(o) === inkName(issue));
+  if (tint) warnings.push(`옆 글과 색이 같아요 (${inkName(issue)}, ${tint.date}). ink를 바꾸세요`);
+  const words = others.filter((o) => o.date < issue.date).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 4).filter((o) => layoutOf(o.cover) === 'word');
+  if (mine === 'word' && words.length > 1) warnings.push('글자만 있는 표지가 잦아요. 이번에는 사진을 쓰세요');
+}
+
 function checkPhotos(issue, others, shots, errors, warnings) {
   for (const { name, where, at } of used(issue)) {
     const p = shots[name];
@@ -87,10 +115,13 @@ function checkPhotos(issue, others, shots, errors, warnings) {
     if (bad) errors.push(`${spot}: ${bad}`);
     if (where === 'place' && p.kind !== 'place') errors.push(`${spot}: 장소 칸에는 그곳을 찍은 사진만 써요 (${name}). 없으면 빼면 이름이 크게 나와요`);
   }
-  const { photo } = issue.cover || {};
-  if (!photo) warnings.push('표지 사진이 없어요. 사진이 있는 표지가 훨씬 눈에 띄어요');
-  const again = photo && others.find((o) => o.cover && o.cover.photo === photo && Math.abs(daysBetween(o.date, issue.date)) <= REPEAT_DAYS);
-  if (again) warnings.push(`표지 사진을 ${again.date} 글에서도 썼어요 (${photo})`);
+  const cover = coverPhotos(issue);
+  if (layoutOf(issue.cover) === 'full' && cover.some((n) => shots[n] && shots[n].width < FULL_WIDTH)) errors.push(`표지: 화면을 채우기엔 사진이 작아요 (${cover[0]}). cover.layout을 page로 바꾸거나 다른 사진을 고르세요`);
+  const again = others.find((o) => Math.abs(daysBetween(o.date, issue.date)) <= REPEAT_DAYS && coverPhotos(o).some((n) => cover.includes(n)));
+  if (again) warnings.push(`표지 사진을 ${again.date} 글에서도 썼어요 (${cover.join(', ')})`);
+  const mood = (i) => layoutOf(i.cover) !== 'word' && coverPhotos(i).some((n) => shots[n] && shots[n].kind === 'mood');
+  const beside = neighbours(issue, others).find(mood);
+  if (beside && mood(issue)) warnings.push(`참고 사진 표지가 이어져요 (${beside.date}). 하나는 실제로 그곳을 찍은 사진이나 글자만 있는 표지로 바꾸세요`);
 }
 
 // shots는 사진첩(photos.json). 주지 않으면 사진은 검사하지 않는다
@@ -114,7 +145,6 @@ function check(issue, all = [], shots = null) {
   if (issue.kind === 'guide') {
     if (!(issue.steps || []).length) errors.push('활용법 글에는 단계가 필요해요');
     if (!issue.wrap || !issue.wrap.title) errors.push('활용법 글에는 정리 카드가 필요해요');
-    for (const s of issue.steps || []) if (s.icon && !ICONS[s.icon]) errors.push(`없는 그림 이름이에요 (${s.icon})`);
   } else {
     if (!(issue.places || []).length) errors.push('소개할 곳이 없어요');
     for (const p of issue.places || []) checkPlace(p, issue, errors, warnings);
@@ -122,7 +152,11 @@ function check(issue, all = [], shots = null) {
 
   if (issue.kind !== 'guide' && plan.HOLIDAYS[issue.date]) warnings.push(`발행일이 공휴일이에요 (${plan.HOLIDAYS[issue.date]}). 그날 문을 여는지 확인하세요`);
 
+  checkLook(issue, others, errors, warnings);
   if (shots) checkPhotos(issue, others, shots, errors, warnings);
+  const said = voice(issue, others);
+  errors.push(...said.errors);
+  warnings.push(...said.warnings);
 
   const n = cardCount(issue);
   if (n > MAX_CARDS) errors.push(`카드가 ${n}장이에요. ${MAX_CARDS}장까지만 만들어요`);
@@ -141,7 +175,7 @@ function check(issue, all = [], shots = null) {
   const feel = FEEL.exec(text);
   if (feel) warnings.push(`가 보지 않으면 알 수 없는 말이 있어요: "${feel[0]}". 공식 안내에 적힌 사실이 아니면 빼세요`);
   const title = ((issue.cover && issue.cover.title) || '').split('\n');
-  if (title.length > 2 || title.some((l) => l.length > TITLE_LINE)) warnings.push(`표지 제목은 두 줄, 한 줄에 ${TITLE_LINE - 1}글자 안쪽일 때 가장 눈에 띄어요`);
+  if (title.length > TITLE_LINES || title.some((l) => l.length > TITLE_LINE)) warnings.push(`표지 제목은 두세 줄, 한 줄에 ${TITLE_LINE}글자 안쪽일 때 가장 눈에 띄어요`);
   if (((issue.caption && issue.caption.hook) || '').length > HOOK) warnings.push(`캡션 첫 줄이 ${HOOK}글자를 넘어요. 피드에서 잘리니 결론부터 짧게 적으세요`);
   if (!issue.sponsor && PAID.test(text)) errors.push(`대가를 받았다는 말이 있는데 광고로 표시하지 않았어요: "${PAID.exec(text)[0]}"`);
   if (issue.sponsor) {

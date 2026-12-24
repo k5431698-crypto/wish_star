@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { cards, story, W, STORY_H } = require('./cards');
-const { PHOTOS, find, credit, label, used } = require('./photos');
+const { PHOTOS, find, credit, label, used, layoutOf } = require('./photos');
 
 const ASSETS = path.join(__dirname, '..', 'assets');
 const base64 = (file) => fs.readFileSync(file).toString('base64');
@@ -15,7 +15,7 @@ function photosOf(issue, dir) {
   const lost = [];
   for (const { name } of used(issue)) {
     const p = find(name, dir);
-    if (p) out[name] = { src: `data:image/jpeg;base64,${base64(p.path)}`, light: p.light, dark: p.dark, focus: p.focus, at: p.at, kind: p.kind, credit: credit(p), label: label(p) };
+    if (p) out[name] = { src: `data:image/jpeg;base64,${base64(p.path)}`, focus: p.focus, at: p.at, kind: p.kind, credit: credit(p), label: label(p) };
     else lost.push(name);
   }
   return { photos: out, lost: [...new Set(lost)] };
@@ -28,40 +28,51 @@ function fitAndCheck() {
   const lineCount = (el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
 
   for (const el of document.querySelectorAll('.fit')) {
-    const textHeight = () => { const r = document.createRange(); r.selectNodeContents(el); return Math.round(r.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)); };
-    const count = () => (el.closest('.poster') ? textHeight() : lineCount(el)); // 포스터의 제목 칸은 글보다 크다
-    const tooBig = () => el.scrollWidth > el.clientWidth + 1 || count() > Number(el.dataset.lines);
+    const tooBig = () => el.scrollWidth > el.clientWidth + 1 || lineCount(el) > Number(el.dataset.lines);
     while (tooBig() && px(el) > Number(el.dataset.min)) el.style.fontSize = `${px(el) - 2}px`;
     if (tooBig()) problems.push([el.closest('.card').dataset.name, `제목이 길어요: "${el.textContent.slice(0, 24)}"`]);
   }
 
-  // 표지의 그늘은 제목 자리를 따라간다
-  for (const card of document.querySelectorAll('.cover')) {
-    const [c, h] = [card.getBoundingClientRect(), card.querySelector('h1').getBoundingClientRect()];
-    card.style.setProperty('--edge', `${Math.round((card.classList.contains('top') ? h.bottom : h.top) - c.top)}px`);
+  // 줄마다 폭에 꽉 채우고, 높이를 넘으면 모든 줄을 같은 비율로 줄인다
+  for (const el of document.querySelectorAll('.wide')) {
+    const [width, room] = [Number(el.dataset.w), Number(el.dataset.room)];
+    const rows = [...el.children].map((line) => { line.style.fontSize = '100px'; return [line, (100 * width) / line.getBoundingClientRect().width]; });
+    const set = (k) => rows.forEach(([line, size]) => { line.style.fontSize = `${size * k}px`; });
+    let k = 1;
+    set(k);
+    while (el.getBoundingClientRect().height > room && k > 0.4) set((k -= 0.01));
+    if (Math.min(...rows.map(([, size]) => size * k)) < 88) problems.push([el.closest('.card').dataset.name, `제목이 길어요. 줄을 나누거나 줄이세요: "${el.textContent.slice(0, 24)}"`]);
+  }
+
+  // 세로 제목은 칸의 높이와 폭에 모두 맞춘다
+  for (const el of document.querySelectorAll('.down')) {
+    const box = getComputedStyle(el.parentElement);
+    const width = el.parentElement.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
+    const tooBig = () => el.scrollHeight > el.clientHeight + 1 || el.offsetWidth > width + 1;
+    while (tooBig() && px(el) > 90) el.style.fontSize = `${px(el) - 2}px`;
+    if (tooBig()) problems.push([el.closest('.card').dataset.name, `제목이 길어요. 줄을 나누거나 줄이세요: "${el.textContent.slice(0, 24)}"`]);
   }
 
   for (const card of document.querySelectorAll('.card')) {
     const name = card.dataset.name;
-    const boxes = [card, ...card.querySelectorAll('.body, .text, .poster')].filter((b) => b !== card || card.classList.contains('place'));
+    const boxes = [card, ...card.querySelectorAll('.body, .left, .paper')];
     const over = () => boxes.find((b) => b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1);
     let k = Number(card.dataset.grow || 1);
     card.style.setProperty('--k', k);
     const shrink = (to) => { while (over() && k > to) card.style.setProperty('--k', (k = Math.round((k - 0.02) * 100) / 100)); };
     shrink(1);
-    const title = card.querySelector('.poster h2'); // 포스터 이름은 커서, 본문을 줄이기 전에 먼저 줄인다
-    while (title && over() && px(title) > 130) title.style.fontSize = `${px(title) - 4}px`;
+    const lines = card.classList.contains('poster') ? [...card.querySelectorAll('h2 span')] : []; // 포스터 이름은 커서, 본문을 줄이기 전에 먼저 줄인다
+    while (lines.length && over() && Math.min(...lines.map(px)) > 120) for (const l of lines) l.style.fontSize = `${px(l) * 0.98}px`;
     shrink(0.88);
-    // 요일표의 시각은 칸 안에 한 줄로 들어가야 한다. 이름 칸이 넓으면 모든 시각을 같은 크기로 줄인다
-    const times = [...card.querySelectorAll('.week .yes')];
-    const wide = () => times.some((td) => { const r = document.createRange(); r.selectNodeContents(td); return r.getBoundingClientRect().width > td.clientWidth - 8; });
-    while (wide() && px(times[0]) > 26) { const to = `${px(times[0]) - 1}px`; for (const td of times) td.style.fontSize = to; }
-    if (wide()) problems.push([name, '요일표의 시각이 칸보다 넓어요. 장소의 short를 줄이세요']);
     const left = over();
     if (left) problems.push([name, `글이 아래로 ${left.scrollHeight - left.clientHeight}px, 옆으로 ${left.scrollWidth - left.clientWidth}px 넘쳐요`]);
   }
   return problems;
 }
+
+// 글꼴을 다 읽을 때까지 기다린다. 쓰지 않는 글꼴도 이름을 불러 둔다
+const FONTS = ["800 40px 'Wanted Sans'", "900 40px 'Gothic A1'", "800 40px 'Nanum Myeongjo'", "400 40px 'Nanum Pen'"];
+const ready = (page) => page.evaluate((fonts) => Promise.all(fonts.map((f) => document.fonts.load(f, '일곱시반'))).then(() => document.fonts.ready), FONTS);
 
 // 카드를 한 장만 화면에 띄운다
 const alone = (page, name) => page.evaluate((name) => {
@@ -75,10 +86,10 @@ async function legible(page, name) {
   const card = page.locator(`[data-name="${name}"]`);
   const spots = await card.evaluate((el) => {
     const at = el.getBoundingClientRect();
-    return [...el.querySelectorAll('h1, .sub')].flatMap((t) => {
+    return [...el.querySelectorAll('h1, .name')].flatMap((t) => {
       const range = document.createRange();
       range.selectNodeContents(t);
-      const rects = [...range.getClientRects()].map((r) => ({ what: t.tagName === 'H1' ? '제목' : '설명', need: t.tagName === 'H1' ? 3 : 4, colour: getComputedStyle(t).color, x: r.left - at.left, y: r.top - at.top, w: r.width, h: r.height }));
+      const rects = [...range.getClientRects()].map((r) => ({ what: t.tagName === 'H1' ? '제목' : '이름', need: 3, colour: getComputedStyle(t).color, x: r.left - at.left, y: r.top - at.top, w: r.width, h: r.height }));
       t.style.visibility = 'hidden';
       return rects;
     });
@@ -104,7 +115,7 @@ async function legible(page, name) {
     }
     return out;
   }, { shot, spots });
-  await card.evaluate((el) => { for (const t of el.querySelectorAll('h1, .sub')) t.style.visibility = ''; });
+  await card.evaluate((el) => { for (const t of el.querySelectorAll('h1, .name')) t.style.visibility = ''; });
   const worst = {};
   for (const [what, low] of bad) worst[what] = Math.min(worst[what] || 99, low);
   return Object.entries(worst).map(([what, low]) => [name, `${what} 뒤가 비슷한 밝기라 글자가 잘 안 보여요 (${low.toFixed(1)}:1). cover.at이나 cover.focus를 바꾸거나 다른 사진을 고르세요`]);
@@ -142,7 +153,7 @@ const shrink = (page, jpeg) => page.evaluate(async (jpeg) => {
   return canvas.toDataURL('image/jpeg', 0.8);
 }, jpeg.toString('base64'));
 
-const SPOTS = 'h1, h2, h3, .name, .sub, .lead span, .reason span, .what, .evening p, dd, .week .yes, .rows td, .prompt span, .save, footer p';
+const SPOTS = 'h1, h2, h3, .name, .sub, .form span, .lead span, .reason span, .what, .care, dd, .days td, .times b, .times span, .rows td, .paper span, .booking li p, .pick, .memo, footer p';
 
 // 한 장씩만 화면에 띄워 찍고, 글자가 다 그려졌는지 확인한다
 async function shoot(page, eye, name) {
@@ -175,9 +186,9 @@ async function render(issues, outDir, dir = PHOTOS) {
       const list = [...cards(issue, photos), { name: 'story', html: story(issue, photos) }];
       const html = list.map((c) => c.html.replace('<section ', `<section data-name="${c.name}" `)).join('');
       await page.setContent(`<!doctype html><html lang="ko"><meta charset="utf-8"><style>${style}</style><body>${html}</body></html>`);
-      await page.evaluate(() => Promise.all(["900 40px 'Wanted Sans'", "900 40px 'Noto Serif KR'"].map((f) => document.fonts.load(f, '일곱시반'))).then(() => document.fonts.ready));
+      await ready(page);
       const problems = [...lost.map((n) => ['사진', `${n}이 사진첩에 없어요`]), ...await page.evaluate(fitAndCheck)];
-      if (photos[issue.cover.photo]) for (const name of ['01-cover', 'story']) problems.push(...await legible(page, name));
+      if (layoutOf(issue.cover) === 'full' && photos[issue.cover.photo]) for (const name of ['01-cover', 'story']) problems.push(...await legible(page, name));
 
       const to = path.join(outDir, issue.id);
       fs.rmSync(to, { recursive: true, force: true });
@@ -200,15 +211,16 @@ async function render(issues, outDir, dir = PHOTOS) {
   }
 }
 
-// 카드를 한 장에 모아 본다 (만든 사람이 눈으로 확인하는 용도)
-async function sheet({ dir, files }) {
+// 카드를 한 장에 모아 본다 (만든 사람이 눈으로 확인하는 용도). feed는 앞뒤 글과 함께 피드에 놓인 표지들이다
+async function sheet({ dir, files }, feed = []) {
   const { chromium } = require('playwright');
   const browser = await chromium.launch();
   try {
     const cols = 4;
     const page = await browser.newPage({ viewport: { width: cols * 500 + 20, height: 800 } });
     const img = (f) => `<img src="data:image/jpeg;base64,${base64(path.join(dir, f))}" style="width:480px;display:block">`;
-    await page.setContent(`<body style="margin:20px;background:#aaa;display:grid;grid-template-columns:repeat(${cols},480px);gap:20px;align-items:start">${files.map(img).join('')}</body>`);
+    const row = feed.length ? `<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(6,1fr);gap:4px">${feed.map((src) => `<img src="${src}" style="width:100%;display:block">`).join('')}</div>` : '';
+    await page.setContent(`<body style="margin:20px;background:#aaa;display:grid;grid-template-columns:repeat(${cols},480px);gap:20px;align-items:start">${row}${files.map(img).join('')}</body>`);
     const out = path.join(dir, 'sheet.jpg');
     await page.screenshot({ path: out, fullPage: true, type: 'jpeg', quality: 85 });
     return out;
@@ -217,4 +229,4 @@ async function sheet({ dir, files }) {
   }
 }
 
-module.exports = { render, sheet, undrawn, css, fitAndCheck };
+module.exports = { render, sheet, undrawn, css, ready, fitAndCheck };

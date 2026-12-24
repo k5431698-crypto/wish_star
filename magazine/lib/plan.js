@@ -92,4 +92,11 @@ function adShare(issues, until) {
   return recent.length ? recent.filter((i) => i.sponsor).length / recent.length : 0;
 }
 
-module.exports = { DAYS, EPOCH, CATEGORIES, HOLIDAYS, addDays, categoryFor, slots, nextOpen, reflow, adShare };
+// 피드에서 나란히 보이는 글. 앞의 세 편, 이 글, 뒤의 두 편
+function around(issue, issues) {
+  const line = issues.filter((i) => i.id === issue.id || !i.hold).sort((a, b) => (a.date + a.id < b.date + b.id ? -1 : 1));
+  const at = line.findIndex((i) => i.id === issue.id);
+  return line.slice(Math.max(0, at - 3), at + 3);
+}
+
+module.exports = { DAYS, EPOCH, CATEGORIES, HOLIDAYS, addDays, categoryFor, slots, nextOpen, reflow, adShare, around };

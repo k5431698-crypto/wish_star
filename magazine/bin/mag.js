@@ -10,7 +10,7 @@
 //   node bin/mag.js photo  take <파일 이름> <새 이름> <무엇을 찍었나> [보일 자리]   라이선스를 읽어 확인하고 사진첩에 넣기
 //   node bin/mag.js photo  add  <사진 파일> <새 이름> <기록.json>   직접 받은 사진 넣기
 //   node bin/mag.js render [글 이름...]   카드 그림 만들기 → out/<글 이름>/
-//   node bin/mag.js sheet  <글 이름>      카드를 한 장에 모아 보기 → out/<글 이름>/sheet.jpg
+//   node bin/mag.js sheet  <글 이름>      앞뒤 글 표지와 카드를 한 장에 모아 보기 → out/<글 이름>/sheet.jpg
 //   node bin/mag.js desk   [글 이름...]   편집실에 올릴 묶음 만들기 → out/desk/ (이름을 주면 그 글 그림만, --text는 그림 없이)
 //   node bin/mag.js links  <글 이름...>   프로필에 거는 링크 모음 만들기 → out/links/index.html (확인을 마친 글만)
 //   node bin/mag.js brand                 프로필 사진과 하이라이트 표지 만들기 → brand/
@@ -20,7 +20,7 @@ const path = require('node:path');
 const { load, setDate, restore } = require('../lib/store');
 const { check } = require('../lib/rules');
 const photos = require('../lib/photos');
-const { nextOpen, reflow, adShare, CATEGORIES, EPOCH, HOLIDAYS } = require('../lib/plan');
+const { nextOpen, reflow, adShare, around, CATEGORIES, EPOCH, HOLIDAYS } = require('../lib/plan');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.env.MAG_OUT || path.join(ROOT, 'out');
@@ -76,7 +76,7 @@ const photo = {
     for (const [name, p] of Object.entries(photos.album())) {
       const where = all.filter((i) => photos.used(i).some((u) => u.name === name)).map((i) => i.id.slice(0, 3));
       const rule = photos.licence(p.licence) || {};
-      console.log(`${name} | ${p.shows} | ${p.kind === 'place' ? '장소' : '참고'} | ${p.licence}${rule.cover ? '' : ' (표지에는 못 씀)'} | ${where.length ? `쓴 글 ${where.join(', ')}` : '아직 안 씀'}`);
+      console.log(`${name} | ${p.shows} | ${p.kind === 'place' ? '장소' : '참고'} | ${p.licence}${rule.cover ? '' : ' (글자를 얹는 표지에는 못 씀)'} | ${where.length ? `쓴 글 ${where.join(', ')}` : '아직 안 씀'}`);
     }
   },
   async find([category]) {
@@ -129,8 +129,10 @@ const commands = {
   },
   async sheet([id]) {
     const all = load();
-    const [r] = await draw(pick(all, [id]), all);
-    console.log(await require('../lib/render').sheet(r));
+    const [issue] = pick(all, [id]);
+    const [r] = await draw([issue], all);
+    const thumbs = { ...readJson(PULLED, {}).thumbs, [id]: r.thumb };
+    console.log(await require('../lib/render').sheet(r, around(issue, all).map((i) => thumbs[i.id]).filter(Boolean)));
   },
   next([n]) {
     const all = load();

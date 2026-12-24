@@ -1,5 +1,7 @@
 WantedSansVariable.woff2: Copyright 2024 The Wanted Sans Project Authors (https://github.com/wanteddev/wanted-sans)
-NotoSerifKR-Black.woff2 (Noto Serif KR): (c) 2017-2024 Adobe (http://www.adobe.com/).
+GothicA1-Black.woff2 (Gothic A1): (C) Copyright HanYang I&C Co.,Ltd. All rights reserved.
+NanumMyeongjo-ExtraBold.woff2 (Nanum Myeongjo): Copyright (c) 2010 NHN Corporation. All rights reserved. Font designed by FONTRIX.
+NanumPen.woff2 (Nanum Pen Script): Copyright (c) 2010 NHN Corporation. All rights reserved. Font designed by Sandoll Communications Inc.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

@@ -110,10 +110,6 @@ test('활용법 글은 단계가 있어야 한다', () => {
   assert.match(errs(g), /단계/);
 });
 
-test('없는 그림 이름을 쓰면 막는다', () => {
-  assert.match(errs(make.issue({ places: [make.place({ icon: 'unicorn' })] })), /unicorn/);
-});
-
 test('실제로 없는 요일을 쓰면 막는다', () => {
   assert.match(errs(make.issue({ places: [make.place({ evenings: [{ days: ['수요일'], type: 'open', lastEntry: null, close: '21:00' }] })] })), /요일/);
 });
@@ -139,11 +135,12 @@ const shots = {
   hall: { file: 'hall.jpg', by: '가나', licence: 'CC BY-SA 4.0', source: 'https://example.org/b', shows: '박물관 야경', kind: 'place', taken: '2017' },
   mood: { file: 'mood.jpg', by: 'Adobe Stock', licence: 'Adobe Stock', source: 'https://example.org/c', shows: '전구', kind: 'mood' },
 };
-const pictured = (cover, photo) => make.issue({ cover: { title: '가', sub: '나', photo: cover }, places: [make.place(photo ? { photo } : {})] });
+const pictured = (cover, photo, more) => make.issue({ cover: { title: '가', sub: '나', photo: cover, ...more }, places: [make.place(photo ? { photo } : {})] });
 
 test('사진첩에 없는 사진과 쓸 수 없는 사진은 막는다', () => {
   assert.match(check(pictured('nope'), [], shots).errors.join('\n'), /사진첩에 없는 사진이에요 \(nope\)/);
-  assert.match(check(pictured('hall'), [], shots).errors.join('\n'), /표지.*CC BY-SA 4\.0/s);
+  assert.match(check(pictured('hall', undefined, { layout: 'full' }), [], shots).errors.join('\n'), /표지.*CC BY-SA 4\.0/s);
+  assert.deepEqual(check(pictured('hall', undefined, { layout: 'page' }), [], shots).errors, []); // 글자가 사진 밖에 있으면 된다
   assert.deepEqual(check(pictured('night', 'hall'), [], shots).errors, []);
 });
 
@@ -157,15 +154,57 @@ test('광고에는 이름을 밝히고 빌린 사진을 쓰지 않는다', () =>
   assert.match(check(ad, Array.from({ length: 9 }, (_, i) => make.issue({ id: `80${i}-x`, date: '2026-12-21' })), shots).errors.join('\n'), /광고주에게 받은 사진/);
 });
 
-test('표지 사진이 없거나 30일 안에 또 쓰면 알려 준다', () => {
-  assert.match(check(make.issue(), [], shots).warnings.join('\n'), /표지 사진이 없어요/);
-  const again = check(pictured('night'), [make.issue({ id: '901-b', date: '2026-12-21', cover: { title: '가', sub: '나', photo: 'night' } })], shots).warnings.join('\n');
+test('표지 사진을 30일 안에 또 쓰면 알려 준다', () => {
+  const again = check(pictured('night'), [make.issue({ id: '901-b', date: '2026-12-21', cover: { title: '가', sub: '나', layout: 'sheet', photos: ['hall', 'night'] } })], shots).warnings.join('\n');
   assert.match(again, /표지 사진.*2026-12-21/);
   assert.doesNotMatch(check(pictured('night'), [], shots).warnings.join('\n'), /표지 사진/);
 });
 
+test('화면을 채우는 표지에 작은 사진을 쓰면 막는다', () => {
+  const small = { ...shots, night: { ...shots.night, width: 960, height: 1400 } };
+  assert.match(check(pictured('night', undefined, { layout: 'full' }), [], small).errors.join('\n'), /작아요/);
+  assert.deepEqual(check(pictured('night', undefined, { layout: 'page' }), [], small).errors, []);
+});
+
+test('표지의 짜임과 색은 정해 둔 것만 쓴다', () => {
+  assert.match(errs(make.issue({ cover: { title: '가', sub: '나', layout: 'poster' } })), /없는 짜임.*poster/);
+  assert.match(errs(make.issue({ ink: '금색' })), /없는 색.*금색/);
+  assert.match(errs(make.issue({ cover: { title: '가', sub: '나', photo: 'night', at: 'below' } })), /cover\.at.*below/);
+  assert.match(errs(make.issue({ cover: { title: '가', sub: '나', layout: 'sheet', photos: ['night'] } })), /두세 장/);
+});
+
+const cover = (id, date, layout, ink, at) => make.issue({ id, date, ink, cover: { title: '가', sub: '나', photo: 'night', layout, at } });
+const near = (one, ...others) => check(one, others, shots).warnings.join('\n');
+
+test('바로 앞이나 뒤의 글과 표지 짜임이나 색이 같으면 알린다', () => {
+  const before = cover('901-b', '2026-12-25', 'full', '하늘', 'top');
+  const after = cover('902-c', '2026-12-29', 'page', '보라', 'bottom');
+  assert.match(near(cover('900-a', '2026-12-28', 'full', '빨강', 'bottom'), before, after), /표지 짜임이 같아요.*2026-12-25/);
+  assert.match(near(cover('900-a', '2026-12-28', 'sheet', '보라'), before, after), /색이 같아요.*2026-12-29/);
+  assert.doesNotMatch(near(cover('900-a', '2026-12-28', 'page', '빨강', 'right'), before, after), /같아요/); // 같은 page여도 글자 자리가 다르면 다른 짜임이다
+  assert.doesNotMatch(near(cover('900-a', '2026-12-28', 'full', '빨강', 'right'), before, after), /같아요/); // 제목을 세로로 세우면 다른 짜임이다
+  assert.doesNotMatch(near(cover('900-a', '2026-12-28', 'full', '하늘', 'top'), after, cover('903-d', '2026-12-24', 'full', '하늘', 'top'), { ...before, ink: '초록', cover: { ...before.cover, layout: 'sheet' } }), /같아요/); // 바로 옆 글만 본다
+});
+
+test('글자만 있는 표지가 잦으면 알린다', () => {
+  const words = ['2026-12-21', '2026-12-23'].map((d, i) => cover(`80${i}-w`, d, 'word', '노랑'));
+  const between = cover('803-p', '2026-12-25', 'full', '하늘');
+  assert.match(near(cover('900-a', '2026-12-28', 'word', '빨강'), ...words, between), /글자만 있는 표지/);
+  assert.doesNotMatch(near(cover('900-a', '2026-12-28', 'word', '빨강'), words[0], between), /글자만 있는 표지/);
+});
+
+test('참고 사진 표지가 이어지면 알린다', () => {
+  const mood = (id, date, layout) => make.issue({ id, date, cover: { title: '가', sub: '나', photo: 'mood', layout } });
+  assert.match(near(mood('900-a', '2026-12-28', 'page'), mood('901-b', '2026-12-25', 'full')), /참고 사진 표지가 이어져요/);
+  assert.doesNotMatch(near(mood('900-a', '2026-12-28', 'page'), cover('901-b', '2026-12-25', 'full')), /참고 사진/);
+});
+
+test('말투 검사도 함께 한다', () => {
+  assert.match(errs(make.issue({ why: { title: '가', body: ['다양한 작품이 있어요.'] } })), /기계가 쓴 티/);
+});
+
 test('사진 이름과 자리는 독자가 읽는 글로 보지 않는다', () => {
-  const i = make.issue({ cover: { title: '가', sub: '나', photo: '인생', focus: '핫플', at: '대박', light: '강추', dark: '미친' } });
+  const i = make.issue({ cover: { title: '가', sub: '나', photo: '인생', focus: '핫플', light: '강추', dark: '미친', photos: ['최고의'], focuses: ['대박'], face: '강추' }, ink: '빨강' });
   assert.doesNotMatch(check(i).errors.join('\n'), /부풀린/);
 });
 
@@ -190,10 +229,11 @@ test('가 보지 않으면 알 수 없는 느낌은 근거를 확인하라고 �
   assert.doesNotMatch(warn('작품이 열두 점뿐이라 한 시간이면 충분해요.'), /가 보지 않으면/);
 });
 
-test('표지 제목이 두 줄을 넘거나 한 줄이 길면 알린다', () => {
+test('표지 제목이 세 줄을 넘거나 한 줄이 길면 알린다', () => {
   const warn = (title) => check(make.issue({ cover: { title, sub: '나' } })).warnings.join('\n');
   assert.match(warn('수요일엔 밤 9시까지\n여는 전시 3곳'), /표지 제목/);
-  assert.match(warn('천 원\n짜리\n산책'), /표지 제목/);
+  assert.match(warn('천 원\n짜리\n밤\n산책'), /표지 제목/);
+  assert.doesNotMatch(warn('8시에\n불이\n꺼진다'), /표지 제목/);
   assert.doesNotMatch(warn('책 읽을 곳\n가방은 역에'), /표지 제목/);
 });
 

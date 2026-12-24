@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { render, undrawn, css, fitAndCheck } = require('../lib/render');
+const { render, sheet, undrawn, css, ready, fitAndCheck } = require('../lib/render');
 const { cards } = require('../lib/cards');
 const { issue, place } = require('./helpers');
 
@@ -26,13 +26,13 @@ async function photos(shots) {
   for (const [name, [top, bottom]] of Object.entries(shots)) {
     await page.setContent(`<body style="margin:0;height:400px;background:linear-gradient(${top} 62%,${bottom} 62%)">`);
     await page.screenshot({ path: path.join(dir, `${name}.jpg`), type: 'jpeg', quality: 80 });
-    list[name] = { file: `${name}.jpg`, by: '가나', licence: 'CC0', source: 'https://example.org', shows: '벽', kind: 'mood', light: '#FFE3A0', dark: '#17140F' };
+    list[name] = { file: `${name}.jpg`, by: '가나', licence: 'CC0', source: 'https://example.org', shows: '벽', kind: 'mood', dark: '#17140F' };
   }
   await browser.close();
   fs.writeFileSync(path.join(dir, 'photos.json'), JSON.stringify(list));
   return dir;
 }
-const cover = (photo, patch = {}) => ({ title: '천 원짜리\n밤 산책', sub: '밤 9시까지 열어요', photo, ...patch });
+const cover = (photo, patch = {}) => ({ title: '천 원짜리\n밤 산책', sub: '밤 9시까지 열어요', photo, layout: 'full', ...patch });
 
 test('카드는 1080×1350, 스토리는 1080×1920 그림으로 나온다', async () => {
   const dir = temp();
@@ -60,7 +60,7 @@ test('이름이 너무 길어 줄이 넘쳐도 알려 준다', async () => {
 test('표지 글자 뒤가 밝으면 알려 주고, 어두운 쪽으로 옮기면 통과한다', async () => {
   const dir = await photos({ split: ['#0b0b10', '#ffffff'], white: ['#ffffff', '#ffffff'] });
   const make = (id, patch) => issue({ id, cover: cover('split', patch) });
-  const [low, high] = await render([make('900-a', { photo: 'white', light: '#FFFFFF', dark: '#FFFFFF' }), make('901-b', { at: 'top' })], temp(), dir);
+  const [low, high] = await render([make('900-a', { photo: 'white' }), make('901-b', { at: 'top' })], temp(), dir);
   assert.ok(low.problems.some((x) => /01-cover/.test(x) && /잘 안 보여요/.test(x)), low.problems.join('\n'));
   assert.ok(!high.problems.some((x) => /잘 안 보여요/.test(x)), high.problems.join('\n'));
 });
@@ -70,7 +70,7 @@ test('사진첩에 적어 둔 제목 자리가 그림에도 쓰인다', async ()
   const album = path.join(dir, 'photos.json');
   const make = (id) => issue({ id, cover: cover('split') });
   const [low] = await render([make('900-a')], temp(), dir);
-  fs.writeFileSync(album, JSON.stringify({ split: { ...JSON.parse(fs.readFileSync(album, 'utf8')).split, at: 'top' } }));
+  fs.writeFileSync(album, JSON.stringify({ split: { ...JSON.parse(fs.readFileSync(album, 'utf8')).split, at: 'bottom' } }));
   const [high] = await render([make('901-b')], temp(), dir);
   assert.notStrictEqual(low.thumb, high.thumb);
 });
@@ -82,35 +82,73 @@ async function open(t, html) {
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1080, height: 1350 } });
   await page.setContent(`<!doctype html><meta charset="utf-8"><style>${css()}</style><body>${html.replace('<section ', '<section data-name="card" ')}`);
-  await page.evaluate(() => Promise.all(["800 34px 'Wanted Sans'", "900 40px 'Noto Serif KR'"].map((f) => document.fonts.load(f, '23:00 일곱시반'))));
+  await ready(page);
   return { page, problems: await page.evaluate(fitAndCheck) };
 }
 
-test('이름이 긴 곳이 있어도 요일표의 시각은 칸 안에 한 줄로 들어간다', async (t) => {
+const PIC = { src: 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=', dark: '#071633', kind: 'place', credit: '사진 가나(2013), CC0', label: '사진 벽, 가나(2013), CC0' };
+const shots = { a: PIC, b: PIC, c: PIC };
+const box = (page, sel) => page.$eval(sel, (el) => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; });
+// 글자가 실제로 그려진 자리. 칸이 아니라 글줄을 잰다
+const inked = (page, sel) => page.$$eval(sel, (all) => all.flatMap((el) => { const range = document.createRange(); range.selectNodeContents(el); return [...range.getClientRects()].map((r) => ({ l: r.left, t: r.top, r: r.right, b: r.bottom })); }));
+const apart = (one, two) => one.r <= two.l + 1 || two.r <= one.l + 1 || one.b <= two.t + 1 || two.b <= one.t + 1;
+
+test('page와 sheet 표지에서는 어떤 글자도 사진 위에 얹히지 않는다', async (t) => {
+  const looks = [{ layout: 'page', at: 'bottom' }, { layout: 'page', at: 'top' }, { layout: 'page', at: 'left' }, { layout: 'page', at: 'right', face: 'myungjo' }, { layout: 'sheet', photos: ['a', 'b', 'c'] }, { layout: 'sheet', at: 'left', photos: ['a', 'b'] }];
+  for (const look of looks) {
+    for (const sponsor of [null, { name: '가나 공방' }]) {
+      const { page, problems } = await open(t, cards(issue({ sponsor, cover: cover('a', look) }), shots)[0].html);
+      assert.deepStrictEqual(problems, [], JSON.stringify(look));
+      const pictures = await page.$$eval('.photo', (all) => all.map((el) => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; }));
+      const words = await inked(page, 'h1, .name, .ad, .sub, .credit');
+      assert.ok(pictures.every((p) => p.w > 250 && p.h > 250), `${JSON.stringify(look)} 사진이 너무 작다`);
+      for (const w of words) for (const p of pictures) assert.ok(apart(w, p), `${JSON.stringify(look)} ${JSON.stringify(w)} ${JSON.stringify(p)}`);
+      assert.ok(words.every((w) => w.l >= 20 && w.r <= 1066 && w.t >= 0 && w.b <= 1350), JSON.stringify(look));
+    }
+  }
+});
+
+test('표지 제목은 줄마다 같은 폭으로 꽉 찬다', async (t) => {
+  const { page } = await open(t, cards(issue({ cover: { title: '오늘\n뭐 하지', sub: '가', layout: 'word' } }))[0].html);
+  const [one, two] = await page.$$eval('h1 span', (all) => all.map((el) => el.getBoundingClientRect().width));
+  assert.ok(Math.abs(one - two) < 4, `${one} ${two}`);
+  assert.ok(one > 640);
+});
+
+test('이름이 긴 곳이 있어도 요일은 모두 같은 크기로 칸 안에 들어간다', async (t) => {
   const names = ['광화문역', '회현역', '월드컵경기장역'];
-  const places = names.map((short) => place({ name: `${short} 러너지원공간`, short, evenings: [{ days: [...'월화수목금토일'], type: 'open', lastEntry: null, close: '23:00' }] }));
+  const places = names.map((short, i) => place({ name: `${short} 러너지원공간`, short, evenings: [{ days: i ? [...'화수목금'] : ['수'], type: 'open', lastEntry: null, close: '23:00' }] }));
   const { page, problems } = await open(t, cards(issue({ places }))[1].html);
   assert.deepStrictEqual(problems, []);
-  const cells = await page.$$eval('.week .yes', (all) => all.map((td) => {
-    const range = document.createRange();
-    range.selectNodeContents(td);
-    const text = range.getBoundingClientRect();
-    return { oneLine: range.getClientRects().length === 1, inside: text.width <= td.clientWidth - 8, size: getComputedStyle(td).fontSize };
-  }));
-  assert.strictEqual(cells.length, 21);
-  assert.ok(cells.every((c) => c.oneLine && c.inside), JSON.stringify(cells[0]));
-  assert.strictEqual(new Set(cells.map((c) => c.size)).size, 1); // 칸마다 크기가 다르면 표가 지저분하다
+  const table = await box(page, '.days table');
+  const words = await inked(page, '.days th, .days td');
+  assert.ok(words.every((w) => w.l >= table.l - 1 && w.r <= table.r + 1));
+  assert.strictEqual(new Set(await page.$$eval('.days td', (all) => all.map((td) => td.offsetWidth))).size, 1); // 칸마다 폭이 다르면 표가 지저분하다
+  assert.strictEqual(await page.$$eval('.ring', (all) => all.length), 3);
 });
 
 test('추천 이유 카드의 사진은 글이 남긴 자리를 채우고, 글이 길어도 너무 작아지지 않는다', async (t) => {
-  const NIGHT = { src: 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=', light: '#FFD98A', dark: '#071633', kind: 'mood', credit: '참고 사진', label: '참고 사진' };
-  const make = (body) => cards(issue({ kind: 'guide', places: undefined, why: { title: '가 보면\n문 닫을 시간', body, photo: 'night' }, steps: [{ title: '가', body: ['나'] }], wrap: { title: '끝', body: ['가'] } }), { night: NIGHT })[1].html;
-  const height = (page) => page.$eval('.shot', (el) => el.getBoundingClientRect().height);
+  const make = (body) => cards(issue({ kind: 'guide', places: undefined, why: { title: '가 보면\n문 닫을 시간', body, photo: 'a' }, steps: [{ title: '가', body: ['나'] }], wrap: { title: '끝', body: ['가'] } }), shots)[1].html;
   const brief = await open(t, make(['짧은 글이에요.']));
   const wordy = await open(t, make(Array(3).fill('많은 미술관과 박물관이 저녁 6시쯤 문을 닫아서 퇴근하고 가면 들어갈 수 없어요.')));
   assert.deepStrictEqual([...brief.problems, ...wordy.problems], []);
-  assert.ok(await height(brief.page) > await height(wordy.page));
-  assert.ok(await height(wordy.page) >= 380);
+  const [tall, low] = [(await box(brief.page, '.shot')).h, (await box(wordy.page, '.shot')).h];
+  assert.ok(tall > low, `${tall} ${low}`);
+  assert.ok(low >= 300, `${low}`);
+});
+
+test('장소 카드는 어떤 짜임이어도 글과 사진과 시간표가 겹치지 않는다', async (t) => {
+  for (const layout of ['top', 'side', 'low']) {
+    for (const n of [0, 1]) { // 첫 장소에는 퇴근과 도착까지 적는다
+      const places = [place(), place()].map((p) => ({ ...p, photo: 'a', layout, caution: '1월 1일은 쉬어요. 가기 전에 입장료를 한 번 보세요.' }));
+      const { page, problems } = await open(t, cards(issue({ places }), shots)[2 + n].html);
+      assert.deepStrictEqual(problems, [], layout);
+      const parts = [await box(page, '.photo'), await box(page, '.times'), await box(page, 'footer')];
+      const words = await inked(page, '.body h2, .body p, .body dl');
+      for (const w of words) for (const p of parts) assert.ok(apart(w, p), `${layout} ${n} ${JSON.stringify(w)} ${JSON.stringify(p)}`);
+      assert.ok(parts[0].h >= 300 && parts[0].w >= 380, `${layout} ${JSON.stringify(parts[0])}`);
+    }
+  }
 });
 
 test('글자가 그려지지 않은 채 찍힌 그림을 알아챈다', async (t) => {
@@ -125,4 +163,12 @@ test('글자가 그려지지 않은 채 찍힌 그림을 알아챈다', async (t
   const half = await shoot(line('ABCD', 20));
   assert.deepStrictEqual(await undrawn(page, full, spots), []);
   assert.deepStrictEqual(await undrawn(page, half, spots), ['가격']);
+});
+
+test('모아 보기의 맨 위에는 앞뒤 글과 나란히 놓인 표지가 있다', async () => {
+  const [r] = await render([issue()], temp());
+  const alone = size(await sheet(r));
+  const row = size(await sheet(r, [r.thumb, r.thumb, r.thumb]));
+  assert.strictEqual(row[0], alone[0]);
+  assert.ok(row[1] > alone[1] + 300, `${row} ${alone}`);
 });
