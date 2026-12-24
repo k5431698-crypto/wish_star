@@ -91,22 +91,32 @@ test('사진 위에는 글자를 얹지 않는다. 표지를 가득 채운 사�
   for (const c of [...cards(long, photos), ...cards(shot(), photos)]) for (const inside of figures(c.html)) assert.strictEqual(inside, '', c.name);
 });
 
-test('장소 카드의 짜임은 바로 앞 장과 겹치지 않는다', () => {
-  const kinds = cards(three({ photo: 'hall' }), photos).filter((c) => /place/.test(c.name)).map((c) => /class="card place (\w+)/.exec(c.html)[1]);
-  assert.strictEqual(new Set(kinds).size, 3, kinds.join(' '));
-  assert.match(html(issue({ places: [place({ photo: 'hall', layout: 'low' })] }), 2, photos), /class="card place low/); // 손으로 고를 수도 있다
+const places_ = (i, p) => cards(i, p).filter((c) => /place/.test(c.name)).map((c) => c.html);
+
+test('장소 카드는 모두 같은 틀이다. 이름, 설명, 이유, 가격·시간·위치, 사진 칸, 시간표 순서다', () => {
+  const list = places_(three({ photo: 'hall', layout: 'side' }), photos); // 예전에 적어 둔 layout은 무시한다
+  for (const card of list) {
+    assert.match(card, /^<section class="card place framed"/);
+    const at = ['<h2', 'class="what"', 'class="reason"', '<dl', '<figure class="shot"', 'class="times"', '<footer'].map((x) => card.indexOf(x));
+    assert.ok(at.every((n, i) => n > (at[i - 1] ?? -1)), at.join(' '));
+  }
 });
 
-test('글마다 첫 장소의 짜임도 달라진다', () => {
-  const first = (id) => /class="card place (\w+)/.exec(html(issue({ id, places: [place({ photo: 'hall' })] }), 2, photos))[1];
-  assert.notStrictEqual(first('001-a'), first('002-b'));
-});
-
-test('사진이 없는 장소는 이름을 포스터처럼 크게 쓴다', () => {
+test('사진이 없는 장소는 같은 자리에 잉크 판을 깔고 추천 이유를 크게 적는다', () => {
   const card = html(issue(), 2);
-  assert.doesNotMatch(card, /<img/);
-  assert.match(card, /class="card place poster/);
-  assert.strictEqual((card.match(/<h2/g) || []).length, 1);
+  assert.match(card, /^<section class="card place framed"/);
+  assert.match(card, /<div class="shot plate"><p>.*작품이 열두 점뿐이라/s);
+  assert.doesNotMatch(card, /class="reason"|<img/);
+});
+
+test('안쪽 카드의 제목은 모두 같은 크기다. 남은 자리에 맞춰 키우지 않는다', () => {
+  const table = { title: '회차', head: ['회차'], rows: [['1회']] };
+  for (const i of [issue(), three(), guide(), issue({ table })]) {
+    for (const card of cards(i).slice(1)) {
+      assert.doesNotMatch(card.html, /class="wide"|data-grow="(?!1")/, card.name);
+      assert.match(card.html, /<h2 class="fit"/, card.name);
+    }
+  }
 });
 
 test('장소 카드에는 가격, 시간, 위치가 있고 출처와 확인일 줄은 없다', () => {
@@ -123,10 +133,12 @@ test('시간표는 7시에 나온 사람이 언제 무엇을 하는지 차례로
   assert.strictEqual(stops({ days: ['금'], type: 'show', start: '23:30', minutes: 60 }).at(-1)[0], '12:30');
 });
 
-test('시간표의 퇴근과 도착은 첫 장소에만 적는다. 다음 장부터는 그곳만의 시각을 더 크게 적는다', () => {
-  const seen = cards(three()).filter((c) => /place/.test(c.name)).map((c) => (c.html.match(/<b>7:00<\/b>/g) || []).length);
-  assert.deepStrictEqual(seen, [1, 0, 0]);
-  for (const c of cards(three()).slice(2, 5)) assert.match(c.html, /<b>9:00<\/b><span>문 닫음/, c.name);
+test('어느 장소의 시간표든 퇴근, 도착부터 적고, 마지막 시각은 늘 마지막 칸에 둔다', () => {
+  for (const card of places_(three())) {
+    assert.match(card, /<b>7:00<\/b>.*<b>7:30<\/b>/s);
+    assert.match(card, /<li class="last"><b>9:00<\/b><span>문 닫음/);
+    assert.doesNotMatch(card, /brief|tower/);
+  }
 });
 
 test('장소 카드의 시간표에는 갈 수 있는 요일을 함께 적는다', () => {
@@ -191,7 +203,7 @@ test('프롬프트의 바꿔 쓸 자리는 손글씨로 보여 준다', () => {
 
 test('예약 카드의 제목은 글에 적은 것을 쓰고, 없으면 예약이 필요한지로 정한다', () => {
   const need = (list, more = {}) => html(issue({ places: list.map((n, i) => place({ name: `${i}`, booking: { need: n, how: `가${i}`, url: 'https://example.org' } })), ...more }), 2 + list.length);
-  assert.match(need(['none'], { booking: { title: '표는 가서\n받아요' } }), /표는 가서<\/span><span>받아요/);
+  assert.match(need(['none'], { booking: { title: '표는 가서\n받아요' } }), /표는 가서<br>받아요/);
   assert.match(need(['none', 'none']), /예약 없이<br>가면 돼요/);
   assert.match(need(['required', 'required']), /미리<br>예매해요/);
   assert.match(need(['none', 'required']), /<h2[^>]*>예약 방법/);
@@ -207,23 +219,6 @@ test('예약하는 법이 모두 같으면 한 번만 적는다', () => {
   const same = html(three(), 5);
   assert.strictEqual((same.match(/예약 없이 바로 들어가요/g) || []).length, 1);
   assert.ok(same.includes('가나, 다라, 마바'));
-});
-
-test('요일표가 여러 줄이거나 사진이 있을 때만 추천 이유의 제목을 줄인다', () => {
-  const daily = { evenings: [{ days: [...'월화수목금토일'], type: 'open', lastEntry: null, close: '23:00' }] };
-  assert.match(html(three(daily), 1), /<h2 class="wide"/);
-  assert.match(html(three(), 1), /<h2 class="wide"/);
-  const mixed = three();
-  mixed.places = mixed.places.map((p, i) => (i ? p : { ...p, evenings: [{ days: ['금'], type: 'open', lastEntry: '20:00', close: '21:00' }] }));
-  assert.doesNotMatch(html(mixed, 1), /<h2 class="wide"/);
-});
-
-test('예약할 곳이 하나뿐이면 예약 카드의 제목도 포스터처럼 크게 쓴다', () => {
-  const last = (i) => cards(i).find((c) => /booking/.test(c.name)).html;
-  assert.match(last(issue({ places: [place()] })), /<h2 class="wide"/);
-  const varied = three();
-  varied.places = varied.places.map((p, i) => ({ ...p, booking: { ...p.booking, how: `${i + 1}번 창구로 가요.` } }));
-  assert.doesNotMatch(last(varied), /<h2 class="wide"/);
 });
 
 test('제목 크기를 줄여 사진의 주인공을 피할 수 있다', () => {

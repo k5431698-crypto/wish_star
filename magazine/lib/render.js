@@ -85,16 +85,12 @@ function fitAndCheck() {
 
   for (const card of document.querySelectorAll('.card')) {
     const name = card.dataset.name;
-    const boxes = [card, ...card.querySelectorAll('.body, .left, .paper')];
+    const boxes = [card, ...card.querySelectorAll('.body, .paper, .plate')];
     const over = () => boxes.find((b) => b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1);
-    let k = Number(card.dataset.grow || 1);
-    card.style.setProperty('--k', k);
-    const shrink = (to) => { while (over() && k > to) card.style.setProperty('--k', (k = Math.round((k - 0.02) * 100) / 100)); };
-    shrink(1);
-    const lines = card.classList.contains('poster') ? [...card.querySelectorAll('h2 span')] : []; // 포스터 이름은 커서, 본문을 줄이기 전에 먼저 줄인다
-    while (lines.length && over() && Math.min(...lines.map(px)) > 120) for (const l of lines) l.style.fontSize = `${px(l) * 0.98}px`;
-    shrink(0.88);
-    for (const el of card.querySelectorAll('.lead p, .what, .reason, .care, .booking li p, .pick, .memo, .paper > span, dd')) settle(el);
+    // 글자 크기는 카드마다 같다. 조금 넘칠 때만 살짝 줄이고, 그래도 넘치면 글을 줄이라고 알린다
+    let k = 1;
+    while (over() && k > 0.94) card.style.setProperty('--k', (k = Math.round((k - 0.02) * 100) / 100));
+    for (const el of card.querySelectorAll('.lead p, .what, .reason, .care, .plate p, .booking li p, .pick, .memo, .paper > span, dd')) settle(el);
     const left = over();
     if (left) problems.push([name, `글이 아래로 ${left.scrollHeight - left.clientHeight}px, 옆으로 ${left.scrollWidth - left.clientWidth}px 넘쳐요`]);
   }

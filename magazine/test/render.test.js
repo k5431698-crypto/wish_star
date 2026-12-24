@@ -127,27 +127,42 @@ test('이름이 긴 곳이 있어도 요일은 모두 같은 크기로 칸 안�
   assert.strictEqual(await page.$$eval('.ring', (all) => all.length), 3);
 });
 
-test('추천 이유 카드의 사진은 글이 남긴 자리를 채우고, 글이 길어도 너무 작아지지 않는다', async (t) => {
-  const make = (body) => cards(issue({ kind: 'guide', places: undefined, why: { title: '가 보면\n문 닫을 시간', body, photo: 'a' }, steps: [{ title: '가', body: ['나'] }], wrap: { title: '끝', body: ['가'] } }), shots)[1].html;
-  const brief = await open(t, make(['짧은 글이에요.']));
-  const wordy = await open(t, make(Array(3).fill('많은 미술관과 박물관이 저녁 6시쯤 문을 닫아서 퇴근하고 가면 들어갈 수 없어요.')));
-  assert.deepStrictEqual([...brief.problems, ...wordy.problems], []);
-  const [tall, low] = [(await box(brief.page, '.shot')).h, (await box(wordy.page, '.shot')).h];
-  assert.ok(tall > low, `${tall} ${low}`);
-  assert.ok(low >= 300, `${low}`);
+test('사진 칸은 어느 안쪽 카드에서나 같은 높이에서 시작하고, 제목도 같은 자리에 같은 크기로 놓인다', async (t) => {
+  const table = { title: '회차', note: '하루 두 번', head: ['회차'], rows: [['1회'], ['2회']], photo: 'a' };
+  const long = '작품이 열두 점뿐이라 한 시간이면 충분해요. 퇴근하고 들르기에도 알맞아요.';
+  const post = issue({ why: { title: '가 보면\n문 닫을 시간', body: ['짧아요.'], photo: 'a' }, places: [place({ photo: 'a', reason: long, caution: '1월 1일은 쉬어요.' }), place({ name: '다라 미술관', short: '다라' })], table });
+  const seen = [];
+  for (const card of cards(post, shots).slice(1, -1)) { // 표지와 예약 카드를 빼고
+    const { page, problems } = await open(t, card.html);
+    assert.deepStrictEqual(problems, [], card.name);
+    const h2 = await page.$eval('h2', (el) => ({ top: el.getBoundingClientRect().top, size: parseFloat(getComputedStyle(el).fontSize) }));
+    seen.push({ name: card.name, shot: (await box(page, '.shot')).t, ...h2 });
+  }
+  const same = (key, list) => assert.strictEqual(new Set(list.map((x) => Math.round(x[key]))).size, 1, `${key} ${JSON.stringify(seen)}`);
+  same('shot', seen);
+  same('top', seen);
+  same('size', seen.filter((x) => /place/.test(x.name)));
+  same('size', seen.filter((x) => !/place/.test(x.name)));
 });
 
-test('장소 카드는 어떤 짜임이어도 글과 사진과 시간표가 겹치지 않는다', async (t) => {
-  for (const layout of ['top', 'side', 'low']) {
-    for (const n of [0, 1]) { // 첫 장소에는 퇴근과 도착까지 적는다
-      const places = [place(), place()].map((p) => ({ ...p, photo: 'a', layout, caution: '1월 1일은 쉬어요. 가기 전에 입장료를 한 번 보세요.' }));
-      const { page, problems } = await open(t, cards(issue({ places }), shots)[2 + n].html);
-      assert.deepStrictEqual(problems, [], layout);
-      const parts = [await box(page, '.photo'), await box(page, '.times'), await box(page, 'footer')];
-      const words = await inked(page, '.body h2, .body p, .body dl');
-      for (const w of words) for (const p of parts) assert.ok(apart(w, p), `${layout} ${n} ${JSON.stringify(w)} ${JSON.stringify(p)}`);
-      assert.ok(parts[0].h >= 300 && parts[0].w >= 380, `${layout} ${JSON.stringify(parts[0])}`);
-    }
+test('사진이 없는 표 장은 표가 아래까지 자리를 채운다', async (t) => {
+  const table = { title: '밤에 볼 수 있는 곳', head: ['구역', '저녁 관람'], rows: [['홍화문', '밤 9시까지'], ['통명전', '밤 9시까지']] };
+  const card = cards(issue({ table }), shots).find((c) => c.name.endsWith('table'));
+  const { page, problems } = await open(t, card.html);
+  assert.deepStrictEqual(problems, []);
+  const rows = await box(page, '.rows'), foot = await box(page, 'footer');
+  assert.ok(foot.t - rows.b < 60, `표 아래 ${Math.round(foot.t - rows.b)}px가 비어요`);
+});
+
+test('장소 카드는 사진이 있든 없든 글과 사진 칸과 시간표가 겹치지 않는다', async (t) => {
+  for (const photo of ['a', undefined]) {
+    const places = [place({ photo, caution: '1월 1일은 쉬어요. 가기 전에 입장료를 한 번 보세요.' }), place({ photo })];
+    const { page, problems } = await open(t, cards(issue({ places }), shots)[2].html);
+    assert.deepStrictEqual(problems, [], photo);
+    const parts = [await box(page, '.shot'), await box(page, '.times'), await box(page, 'footer')];
+    const words = await inked(page, '.body h2, .body p, .body dl');
+    for (const w of words) for (const p of parts) assert.ok(apart(w, p), `${photo} ${JSON.stringify(w)} ${JSON.stringify(p)}`);
+    assert.ok(parts[0].h >= 380 && parts[0].w === 1080, `${photo} ${JSON.stringify(parts[0])}`);
   }
 });
 
@@ -177,13 +192,15 @@ const rows = (page, sel) => page.$$eval(sel, (all) => all.map((el) => {
   }
   return out.map((r) => r.words.join(' '));
 }));
-const leadOf = async (t, ...body) => rows((await open(t, cards(issue({ why: { title: '7시 30분에 앉으면\n두 시간 반', body } }))[1].html)).page, '.lead p');
+// 줄바꿈 다듬기만 본다. 디자인의 글자 크기가 바뀌어도 같은 문장으로 시험하도록 크기를 고정한다
+const pinned = (html) => `<style>.lead{font-size:49.45px !important}.paper{font-size:52.8px !important}</style>${html}`;
+const leadOf = async (t, ...body) => rows((await open(t, pinned(cards(issue({ why: { title: '7시 30분에 앉으면\n두 시간 반', body } }))[1].html))).page, '.lead p');
 
 test('문단 끝에 짧은 낱말 하나만 떨어지지 않는다', async (t) => {
   const [short] = await leadOf(t, '공공도서관이라 책값도 자릿값도 안 드는 데다 평일 밤 열 시까지 열어요.');
   assert.strictEqual(short.length, 2);
   assert.ok(short[1].includes(' '), short.join(' / '));
-  const { page } = await open(t, cards(issue({ kind: 'guide', places: undefined, booking: undefined, steps: [{ title: '적어요', body: ['적어요.'], prompt: '집은 [사당역]이고 [밤 10시 30분]까지 들어가고 싶어.' }], wrap: { title: '끝', body: ['끝.'] } }))[2].html);
+  const { page } = await open(t, pinned(cards(issue({ kind: 'guide', places: undefined, booking: undefined, steps: [{ title: '적어요', body: ['적어요.'], prompt: '집은 [사당역]이고 [밤 10시 30분]까지 들어가고 싶어.' }], wrap: { title: '끝', body: ['끝.'] } }))[2].html));
   const [prompt] = await rows(page, '.paper > span');
   assert.strictEqual(prompt[1], '들어가고 싶어.');
 });
