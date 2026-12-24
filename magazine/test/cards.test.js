@@ -265,6 +265,13 @@ test('소개 글의 단계에는 시간표를 본보기로 넣을 수 있다', (
   assert.match(html(guide({ category: 'intro', steps: [step] }), 2), /class="times"/);
 });
 
+test('사진 출처의 라이선스 이름은 줄 끝에서 갈라지지 않는다', () => {
+  const i = shot({ photo: 'a' });
+  i.places[0].photo = 'a';
+  const all = cards(i, { ...photos, a: photo('a', { credit: '사진 가나(2013), CC BY 2.0', label: '사진 벽, 가나(2013), CC BY 2.0' }) });
+  for (const at of [0, 2]) assert.ok(all[at].html.includes('CC\u00a0BY\u00a02.0'), all[at].name);
+});
+
 test('붙여 읽어야 하는 말은 줄이 바뀌어도 떨어지지 않는다', () => {
   const { glue } = require('../lib/cards');
   const show = (s) => glue(s).replace(/\u00a0/g, '_');
@@ -273,6 +280,10 @@ test('붙여 읽어야 하는 말은 줄이 바뀌어도 떨어지지 않는다'
   assert.strictEqual(show('이촌역 2번 출구에서 약 10분'), '이촌역 2번_출구에서 약_10분');
   assert.strictEqual(show('문화가 있는 날'), '문화가 있는_날');
   assert.strictEqual(show('10시 전에 나오는 길에'), '10시_전에 나오는_길에');
-  assert.strictEqual(show('가기 전에 링크를 눌러 보세요'), '가기_전에 링크를 눌러 보세요');
+  assert.strictEqual(show('가기 전에 링크를 눌러 보세요'), '가기_전에 링크를 눌러_보세요');
   assert.strictEqual(glue('[저녁 7시]에 퇴근해'), '[저녁 7시]\u2060에 퇴근해');
+  assert.strictEqual(show('8시가 넘으면 안 들여보내 줘요. 불을 켜 둔 길이에요'), '8시가 넘으면 안_들여보내_줘요. 불을 켜_둔 길이에요');
+  assert.strictEqual(show('옛 잡지까지 500여 점'), '옛 잡지까지 500여_점');
+  assert.strictEqual(show('jens kuu(2016), CC BY 2.0'), 'jens kuu(2016), CC_BY_2.0');
+  assert.strictEqual(show('Gipe0001(2009), CC BY-SA 3.0'), 'Gipe0001(2009), CC_BY-SA_3.0');
 });

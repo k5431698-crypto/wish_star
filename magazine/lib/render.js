@@ -27,6 +27,36 @@ function fitAndCheck() {
   const px = (el) => parseFloat(getComputedStyle(el).fontSize);
   const lineCount = (el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
 
+  // 글줄마다 낱말이 몇 개인지
+  const rows = (el) => {
+    const out = [];
+    for (const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); walk.nextNode();) for (const m of walk.currentNode.data.matchAll(/[^ \n]+/g)) {
+      const range = document.createRange();
+      range.setStart(walk.currentNode, m.index);
+      range.setEnd(walk.currentNode, m.index + m[0].length);
+      const y = range.getBoundingClientRect().bottom;
+      if (!out.length || y > out.at(-1).y + px(el) / 2) out.push({ y, words: [] });
+      out.at(-1).words.push(m[0]);
+    }
+    return out.map((r) => r.words);
+  };
+  // 사람이 손으로 줄을 바꾸듯 다듬는다. 줄이 늘어나면 손대지 않는다
+  const settle = (el) => {
+    const tall = el.clientHeight;
+    // 두 줄에 걸치는 문장은 다음 줄에서 시작한다
+    for (const s of [...el.children].filter((c) => c.matches('.say')).slice(1)) {
+      if (rows(s).length < 2) continue;
+      const br = document.createElement('br');
+      s.before(br);
+      if (el.clientHeight > tall) br.remove();
+    }
+    // 그래도 문단 끝에 짧은 낱말 하나만 남으면, 폭을 조금 줄여 앞말과 함께 내린다
+    const lone = () => { const r = rows(el); return r.length > 1 && r.at(-1).length === 1 && r.at(-1)[0].length <= 6; };
+    const full = el.clientWidth;
+    for (let w = full - 10; lone() && w > full * 0.6; w -= 10) el.style.maxWidth = `${w}px`;
+    if (lone() || el.clientHeight > tall) el.style.maxWidth = '';
+  };
+
   for (const el of document.querySelectorAll('.fit')) {
     const tooBig = () => el.scrollWidth > el.clientWidth + 1 || lineCount(el) > Number(el.dataset.lines);
     while (tooBig() && px(el) > Number(el.dataset.min)) el.style.fontSize = `${px(el) - 2}px`;
@@ -64,6 +94,7 @@ function fitAndCheck() {
     const lines = card.classList.contains('poster') ? [...card.querySelectorAll('h2 span')] : []; // 포스터 이름은 커서, 본문을 줄이기 전에 먼저 줄인다
     while (lines.length && over() && Math.min(...lines.map(px)) > 120) for (const l of lines) l.style.fontSize = `${px(l) * 0.98}px`;
     shrink(0.88);
+    for (const el of card.querySelectorAll('.lead p, .what, .reason, .care, .booking li p, .pick, .memo, .paper > span, dd')) settle(el);
     const left = over();
     if (left) problems.push([name, `글이 아래로 ${left.scrollHeight - left.clientHeight}px, 옆으로 ${left.scrollWidth - left.clientWidth}px 넘쳐요`]);
   }

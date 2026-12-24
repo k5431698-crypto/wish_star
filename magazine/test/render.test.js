@@ -165,6 +165,40 @@ test('글자가 그려지지 않은 채 찍힌 그림을 알아챈다', async (t
   assert.deepStrictEqual(await undrawn(page, half, spots), ['가격']);
 });
 
+// 고른 문단들이 몇 줄로 놓였는지. 줄마다 낱말의 목록
+const rows = (page, sel) => page.$$eval(sel, (all) => all.map((el) => {
+  const out = [];
+  for (const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); walk.nextNode();) for (const m of walk.currentNode.data.matchAll(/[^ \n]+/g)) {
+    const range = document.createRange();
+    range.setStart(walk.currentNode, m.index); range.setEnd(walk.currentNode, m.index + m[0].length);
+    const y = range.getBoundingClientRect().bottom;
+    if (!out.length || y > out.at(-1).y + 20) out.push({ y, words: [] });
+    out.at(-1).words.push(m[0]);
+  }
+  return out.map((r) => r.words.join(' '));
+}));
+const leadOf = async (t, ...body) => rows((await open(t, cards(issue({ why: { title: '7시 30분에 앉으면\n두 시간 반', body } }))[1].html)).page, '.lead p');
+
+test('문단 끝에 짧은 낱말 하나만 떨어지지 않는다', async (t) => {
+  const [short] = await leadOf(t, '공공도서관이라 책값도 자릿값도 안 드는 데다 평일 밤 열 시까지 열어요.');
+  assert.strictEqual(short.length, 2);
+  assert.ok(short[1].includes(' '), short.join(' / '));
+  const { page } = await open(t, cards(issue({ kind: 'guide', places: undefined, booking: undefined, steps: [{ title: '적어요', body: ['적어요.'], prompt: '집은 [사당역]이고 [밤 10시 30분]까지 들어가고 싶어.' }], wrap: { title: '끝', body: ['끝.'] } }))[2].html);
+  const [prompt] = await rows(page, '.paper > span');
+  assert.strictEqual(prompt[1], '들어가고 싶어.');
+});
+
+test('두 줄에 걸치는 문장은 다음 줄에서 시작한다', async (t) => {
+  const got = await leadOf(t, '세 곳 모두 평일 밤 10시까지는 열어요. 이태원 그래픽은 11시까지고요.', '월요일만 조심하세요. 별마당 도서관 말고는 쉽니다.', '네이버에서 예약해요. 다음 주 표가 매주 월요일 오전 열 시에 열려요.');
+  assert.deepStrictEqual(got.map((r) => r.map((l) => l.replace(/\u00a0/g, ' '))), [['세 곳 모두 평일 밤 10시까지는 열어요.', '이태원 그래픽은 11시까지고요.'], ['월요일만 조심하세요.', '별마당 도서관 말고는 쉽니다.'], ['네이버에서 예약해요.', '다음 주 표가 매주 월요일 오전 열 시에 열려요.']]);
+});
+
+test('문장을 다음 줄로 내려서 줄이 늘어나면 그대로 둔다', async (t) => {
+  const [r] = await leadOf(t, '입장은 여덟 시까지예요. 문을 닫는 아홉 시까지는 안에서 천천히 걸어도 괜찮아요.');
+  assert.strictEqual(r.length, 2);
+  assert.match(r[0], /^입장은 여덟 시까지예요\. 문을/);
+});
+
 test('모아 보기의 맨 위에는 앞뒤 글과 나란히 놓인 표지가 있다', async () => {
   const [r] = await render([issue()], temp());
   const alone = size(await sheet(r));

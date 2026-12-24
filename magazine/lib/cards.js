@@ -27,7 +27,7 @@ const inkName = (issue) => (INKS[issue.ink] ? issue.ink : USUAL[issue.category])
 const inkOf = (issue) => INKS[inkName(issue)];
 const colours = (issue) => ({ light: inkOf(issue).fill, dark: BLACK });
 
-const sentences = (s) => String(s).split(/\n|(?<=[.?!])\s+/).map((x) => `<span>${esc(glue(x))}</span>`).join(' ');
+const sentences = (s) => String(s).split(/\n|(?<=[.?!])\s+/).map((x) => `<span class="say">${esc(glue(x))}</span>`).join(' '); // 문장마다 묶어 줄바꿈을 다듬는다
 const rows = (s) => Math.max(2, String(s).split('\n').length); // 제목이 차지해도 되는 줄 수
 const NAME = '<b class="name">일곱시반</b>';
 const adTag = (issue) => (issue.sponsor ? `<b class="ad">광고<i>${esc(issue.sponsor.name)}</i></b>` : '');
@@ -42,7 +42,7 @@ function shell(issue, kind, inner, { h = H, grow = 1 } = {}) {
 }
 
 // 안쪽 카드의 맨 아래: 이름과 작은 글씨
-const foot = (...notes) => `<footer>${NAME}<p>${notes.filter(Boolean).map((n) => `<span>${esc(n)}</span>`).join('')}</p></footer>`;
+const foot = (...notes) => `<footer>${NAME}<p>${notes.filter(Boolean).map((n) => `<span>${esc(glue(n))}</span>`).join('')}</p></footer>`;
 
 /* 표지 */
 
@@ -71,7 +71,7 @@ function front(issue, photos, { h, tall }) {
   const [width, room] = TITLE[`${layout} at-${at}`] || TITLE[layout];
   const size = (cover.size || 100) / 100; // 제목이 사진의 주인공을 가리면 줄인다
   const title = side ? `<h1 class="down"${cover.size ? ` style="height:${Math.round(H * size)}px"` : ''}>${lines(cover.title)}</h1>` : poster('h1', cover.title, Math.round(width * size), cover.form ? 620 : room, cover.fade);
-  const credit = shots.length ? `<small class="credit">${shots.length === 1 ? esc(shots[0].credit) : `사진 ${shots.map((s) => esc(s.credit.replace(/^(참고 )?사진 /, ''))).join(' / ')}`}</small>` : '';
+  const credit = shots.length ? `<small class="credit">${shots.length === 1 ? esc(glue(shots[0].credit)) : `사진 ${shots.map((s) => esc(glue(s.credit).replace(/^(참고 )?사진 /, ''))).join(' / ')}`}</small>` : '';
   return shell(issue, kind, `${shots.map((s, i) => figure(s, (cover.focuses || [])[i] || (i === 0 && cover.focus), `photo p${i + 1}`)).join('')}
     <div class="words"><header>${NAME}${adTag(issue)}</header>${title}${cover.form ? `<div class="form">${blanks(cover.form)}</div>` : ''}<p class="sub"><span>${lines(cover.sub)}</span></p>${credit}</div>`, { h });
 }
@@ -186,7 +186,7 @@ function booking(issue) {
   const title = own.title || bookingTitle(places);
   const list = same ? [{ name: places.map((p) => p.short).join(', '), p: places[0] }] : places.map((p) => ({ name: p.name, p }));
   return shell(issue, 'booking', `<div class="body">${adTag(issue)}${list.length > 1 ? heading(title) : poster('h2', title, 976, 520)}
-    <ul>${list.map(({ name, p }) => `<li>${places.length > 1 ? `<h3>${esc(name)}</h3>` : ''}<p>${mixed ? `<b>${NEED[p.booking.need]}</b> ` : ''}${flow(p.booking.how)}</p>${same ? '' : `<p class="url">${esc(shortUrl(p.booking.url))}</p>`}</li>`).join('')}</ul>
+    <ul>${list.map(({ name, p }) => `<li>${places.length > 1 ? `<h3>${esc(name)}</h3>` : ''}<p>${mixed ? `<b>${NEED[p.booking.need]}</b> ` : ''}${sentences(p.booking.how)}</p>${same ? '' : `<p class="url">${esc(shortUrl(p.booking.url))}</p>`}</li>`).join('')}</ul>
     ${own.pick ? `<p class="pick">${lines(own.pick)}</p>` : ''}${memo(issue)}</div>${foot(`${lastChecked(issue)}에 확인한 정보예요.`, '바뀌기도 하니 나서기 전에 공식 페이지를 보세요.')}`, { grow: 1.35 });
 }
 
