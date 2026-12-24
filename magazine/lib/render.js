@@ -66,7 +66,7 @@ function fitAndCheck() {
   // 줄마다 폭에 꽉 채우고, 높이를 넘으면 모든 줄을 같은 비율로 줄인다
   for (const el of document.querySelectorAll('.wide')) {
     const [width, room] = [Number(el.dataset.w), Number(el.dataset.room)];
-    const rows = [...el.children].map((line) => { line.style.fontSize = '100px'; return [line, (100 * width) / line.getBoundingClientRect().width]; });
+    const rows = [...el.children].map((line) => { line.style.fontSize = '100px'; return [line, (100 * (Number(line.dataset.w) || width)) / line.getBoundingClientRect().width]; });
     const set = (k) => rows.forEach(([line, size]) => { line.style.fontSize = `${size * k}px`; });
     let k = 1;
     set(k);

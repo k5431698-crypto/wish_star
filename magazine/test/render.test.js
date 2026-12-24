@@ -145,6 +145,28 @@ test('사진 칸은 어느 안쪽 카드에서나 같은 높이에서 시작하�
   same('size', seen.filter((x) => !/place/.test(x.name)));
 });
 
+test('카드의 글씨는 폰에서 읽히는 크기다', async (t) => {
+  // 1080px 카드는 폰에서 3분의 1쯤으로 보인다. 30px보다 작으면 11포인트가 안 된다
+  const table = { title: '회차', note: '하루 두 번', head: ['회차', '시간'], rows: [['1회', '19:00']] };
+  const post = issue({ why: { title: '가 보면\n문 닫을 시간', body: ['짧아요.'] }, places: [place({ photo: 'a' }), place({ name: '다라 미술관', short: '다라' })], table });
+  for (const card of cards(post, shots)) {
+    const { page } = await open(t, card.html);
+    const small = await page.$$eval('.card *', (all) => all.filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()))
+      .map((el) => [el.textContent.trim().slice(0, 12), parseFloat(getComputedStyle(el).fontSize)]).filter(([, size]) => size < 30));
+    assert.deepStrictEqual(small, [], card.name);
+  }
+});
+
+test('표지의 핵심 줄은 다른 줄보다 훨씬 크고 잉크 색이다', async (t) => {
+  const look = cover('a', { title: '구두 벗고\n스케이트\n1,000원', key: '1,000원' });
+  const { page, problems } = await open(t, cards(issue({ cover: look }), shots)[0].html);
+  assert.deepStrictEqual(problems, []);
+  const [one, two, key] = await page.$$eval('h1 span', (all) => all.map((el) => ({ size: parseFloat(getComputedStyle(el).fontSize), color: getComputedStyle(el).color, width: el.getBoundingClientRect().width })));
+  assert.ok(key.size >= Math.max(one.size, two.size) * 1.35, `${one.size} ${two.size} ${key.size}`);
+  assert.notStrictEqual(key.color, one.color);
+  assert.ok(key.width > 900, String(key.width));
+});
+
 test('사진이 없는 표 장은 표가 아래까지 자리를 채운다', async (t) => {
   const table = { title: '밤에 볼 수 있는 곳', head: ['구역', '저녁 관람'], rows: [['홍화문', '밤 9시까지'], ['통명전', '밤 9시까지']] };
   const card = cards(issue({ table }), shots).find((c) => c.name.endsWith('table'));

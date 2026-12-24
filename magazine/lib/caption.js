@@ -17,7 +17,7 @@ function caption(issue, shots = {}) {
   if (issue.caption.body) out.push(issue.caption.body, '');
 
   (issue.places || []).forEach((p, i) => {
-    out.push(`${i + 1}. ${p.name} | ${p.what}`, `가격 ${p.price}`, `시간 ${p.hours}`, `위치 ${p.where}`, `${NEED[p.booking.need]} · ${p.booking.how}`, shortUrl(p.booking.url), '');
+    out.push(`${i + 1}. ${p.name} | ${p.what}`, `가격 ${p.price}`, `시간 ${p.hours}`, `위치 ${p.where}`, ...(p.caution ? [`주의 ${p.caution.replace(/\n/g, ' ')}`] : []), `${NEED[p.booking.need]} · ${p.booking.how}`, shortUrl(p.booking.url), '');
   });
   for (const s of issue.steps || []) if (s.prompt) out.push(`[${s.title}]`, s.prompt, '');
 

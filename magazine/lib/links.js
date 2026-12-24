@@ -73,7 +73,7 @@ function links(all, ids, today, { list = {}, thumbs = {} } = {}) {
 <head>
 <meta charset="utf-8">
 <title>일곱시반 링크 모음</title>
-<meta name="claude:search" content="퇴근 후 매거진 '일곱시반'의 링크 모음. 인스타그램에 올린 전시, 공연, 체험, 공간 글의 예약 페이지를 열고 붙여 넣을 질문을 복사한다. 날짜를 누르면 그날 저녁 7시에 나와도 갈 수 있는 곳만 남는다. 표지 사진이 붙은 프로필 링크 페이지.">
+<meta name="claude:search" content="저녁 매거진 '일곱시반'의 링크 모음. 인스타그램에 올린 전시, 공연, 체험, 공간 글의 예약 페이지를 열고 붙여 넣을 질문을 복사한다. 날짜를 누르면 그날 저녁 7시에 나와도 갈 수 있는 곳만 남는다. 표지 사진이 붙은 프로필 링크 페이지.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/wanted-sans@1.0.3/fonts/webfonts/variable/split/WantedSansVariable.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@900&amp;display=swap">
@@ -83,7 +83,7 @@ ${css}</style>
 <body>
 <header class="top">
 <h1>일곱시반</h1>
-<p>저녁 7시에 나와도 갈 수 있는 곳만 모아요. 날짜를 누르면 그날 저녁에 여는 곳이 남아요.</p>
+<p>저녁 7시에 출발해도 갈 수 있는 곳만 모아요. 날짜를 누르면 그날 저녁에 여는 곳이 남아요.</p>
 <div id="days" role="group" aria-label="갈 날짜 고르기"></div>
 </header>
 <main>
@@ -91,7 +91,7 @@ ${css}</style>
 ${live.map((i, at) => post(i, at, today, { list, thumbs })).join('\n')}
 <p id="none"${live.length ? ' hidden' : ''}>첫 글이 올라오면 여기에 모아 둘게요.</p>
 </main>
-<footer><p>저녁 7시에 나와 30분 이동하는 것으로 계산했어요. 공휴일에는 쉬거나 일찍 닫는 곳이 많으니 가기 전에 공식 페이지를 한 번 더 봐 주세요.</p>${sources(live, list)}</footer>
+<footer><p>저녁 7시에 출발해 30분 이동하는 것으로 계산했어요. 공휴일에는 쉬거나 일찍 닫는 곳이 많으니 가기 전에 공식 페이지를 한 번 더 봐 주세요.</p>${sources(live, list)}</footer>
 <script>
 const HOLIDAYS = ${JSON.stringify(off)};
 ${js}</script>

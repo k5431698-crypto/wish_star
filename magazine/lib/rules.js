@@ -51,9 +51,14 @@ function wrongWeekdays(text, issueDate) {
   return out;
 }
 
+const CARD_LINE = 24; // 장소 카드의 가격·위치 한 줄에 들어가는 글자 수
+
 function checkPlace(p, issue, errors, warnings) {
   const at = p.name || '이름 없는 곳';
   for (const f of ['name', 'short', 'what', 'reason', 'price', 'hours', 'where']) if (!String(p[f] || '').trim()) errors.push(`${at}: ${f} 정보가 비었어요`);
+  for (const [f, label] of [['price', '가격'], ['where', '위치']]) {
+    if ([...String((p.card && p.card[f]) || p[f] || '')].length > CARD_LINE) errors.push(`${at}: 장소 카드에 싣기엔 ${label} 말이 길어요. card.${f}에 핵심만 ${CARD_LINE}자 안으로 적으세요`);
+  }
   if (!p.booking || !String(p.booking.how || '').trim() || !/^https:\/\//.test(p.booking.url || '')) errors.push(`${at}: 예약 방법과 https 주소가 필요해요`);
   else if (!['none', 'optional', 'required'].includes(p.booking.need)) errors.push(`${at}: 예약 구분은 none, optional, required 중 하나예요`);
 
@@ -161,6 +166,9 @@ function check(issue, all = [], shots = null) {
   const n = cardCount(issue);
   if (n > MAX_CARDS) errors.push(`카드가 ${n}장이에요. ${MAX_CARDS}장까지만 만들어요`);
   if (((issue.caption && issue.caption.tags) || []).length > MAX_TAGS) errors.push(`해시태그는 ${MAX_TAGS}개까지예요`);
+
+  const { title: headline = '', key: bigLine } = issue.cover || {};
+  if (bigLine && !String(headline).split('\n').includes(bigLine)) errors.push(`cover.key "${bigLine}"는 표지 제목의 한 줄과 똑같아야 해요`);
 
   const text = readerText(issue).join('\n');
   for (const re of BAIT) {

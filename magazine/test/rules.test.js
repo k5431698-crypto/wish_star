@@ -248,3 +248,16 @@ test('캡션 첫 줄이 길면 피드에서 잘린다고 알린다', () => {
   assert.match(warn('가'.repeat(61)), /첫 줄/);
   assert.doesNotMatch(warn('퇴근 후에도 문을 여는 미술관이 있어요.'), /첫 줄/);
 });
+
+test('장소 카드에 싣는 가격과 위치는 한 줄이다. 길면 card에 짧게 적게 한다', () => {
+  const long = 'R석 77,000원, S석 66,000원, A석 55,000원';
+  assert.match(errs(make.issue({ places: [make.place({ price: long })] })), /card\.price/);
+  assert.doesNotMatch(errs(make.issue({ places: [make.place({ price: long, card: { price: '55,000~77,000원' } })] })), /card\.price/);
+  assert.match(errs(make.issue({ places: [make.place({ where: '용산구 회나무로39길 33, 이태원역에서 약 700m' })] })), /card\.where/);
+});
+
+test('표지에서 크게 키울 줄은 제목의 한 줄과 똑같아야 한다', () => {
+  const cover = { title: '구두 벗고\n스케이트\n1,000원', sub: '서울광장', key: '1,000' };
+  assert.match(errs(make.issue({ cover })), /cover\.key/);
+  assert.doesNotMatch(errs(make.issue({ cover: { ...cover, key: '1,000원' } })), /cover\.key/);
+});

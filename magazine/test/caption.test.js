@@ -64,3 +64,8 @@ test('대체 텍스트는 사진에 무엇이 있는지도 말한다', () => {
   assert.match(g[1], /사진: 불 켜진 사무실/);
   assert.match(g[2], /사진: 밤의 온실/);
 });
+
+test('카드에서 뺀 주의할 점은 캡션에 적는다', () => {
+  const c = caption(make.issue({ places: [make.place({ caution: '1월 1일은\n쉬어요.' })] }));
+  assert.ok(c.includes('1월 1일은 쉬어요.'), c);
+});

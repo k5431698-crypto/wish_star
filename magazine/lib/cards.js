@@ -49,13 +49,17 @@ const picture = (photos, spot) => { const photo = spot && photos[spot.photo]; re
 
 /* 표지 */
 
-// 줄마다 폭에 꽉 차게 키우는 제목. fade면 글자가 차례로 어두워진다
-function poster(tag, text, width, room, fade) {
+// 줄마다 폭에 꽉 차게 키우는 제목. fade면 글자가 차례로 어두워진다.
+// key는 값이나 숫자처럼 한눈에 들어와야 하는 줄이다. 그 줄은 폭을 다 쓰고 나머지 줄은 좁게 써서 크기 차이를 낸다
+const KEY_REST = 0.62;
+function poster(tag, text, width, room, fade, key) {
   const list = String(text).split('\n');
   const total = list.join('').replace(/\s/g, '').length;
   let n = 0;
   const dim = (line) => [...line].map((c) => (/\s/.test(c) ? c : `<i style="opacity:${(1 - 0.58 * Math.max(0, (n++ - 1) / (total - 2)) ** 1.15).toFixed(2)}">${esc(c)}</i>`)).join('');
-  return `<${tag} class="wide" data-w="${width}" data-room="${room}">${list.map((l) => `<span>${fade ? dim(l) : esc(l)}</span>`).join('')}</${tag}>`;
+  const big = list.includes(key);
+  const span = (l) => `<span${!big ? '' : l === key ? ' class="key"' : ` data-w="${Math.round(width * KEY_REST)}"`}>${fade ? dim(l) : esc(l)}</span>`;
+  return `<${tag} class="wide" data-w="${width}" data-room="${room}">${list.map(span).join('')}</${tag}>`;
 }
 
 const TITLE = { // 제목이 쓸 수 있는 폭과 높이
@@ -73,7 +77,7 @@ function front(issue, photos, { h, tall }) {
   const kind = ['cover', layout, `at-${at}`, `on-${ground}`, side && 'side', cover.face, shots.length && `with-${shots.length}`, tall && 'tall'].filter(Boolean).join(' ');
   const [width, room] = TITLE[`${layout} at-${at}`] || TITLE[layout];
   const size = (cover.size || 100) / 100; // 제목이 사진의 주인공을 가리면 줄인다
-  const title = side ? `<h1 class="down"${cover.size ? ` style="height:${Math.round(H * size)}px"` : ''}>${lines(cover.title)}</h1>` : poster('h1', cover.title, Math.round(width * size), cover.form ? 620 : room, cover.fade);
+  const title = side ? `<h1 class="down"${cover.size ? ` style="height:${Math.round(H * size)}px"` : ''}>${lines(cover.title)}</h1>` : poster('h1', cover.title, Math.round(width * size), cover.form ? 620 : room, cover.fade, cover.key);
   return shell(issue, kind, `${shots.map((s, i) => figure(s, (cover.focuses || [])[i] || (i === 0 && cover.focus), `photo p${i + 1}`)).join('')}
     <div class="words"><header>${NAME}${adTag(issue)}</header>${title}${cover.form ? `<div class="form">${blanks(cover.form)}</div>` : ''}<p class="sub"><span>${lines(cover.sub)}</span></p></div>`, { h });
 }
@@ -86,10 +90,10 @@ const story = (issue, photos = {}) => front(issue, photos, { h: STORY_H, tall: t
 
 const face = (min) => { const m = min % (24 * 60); return `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')}`; };
 
-// 7시에 나온 사람이 언제 무엇을 하는지
+// 7시에 출발한 사람이 언제 무엇을 하는지
 function stops(e) {
   const j = clock.judge(e);
-  const out = [[clock.LEAVE, '퇴근'], [clock.ARRIVE, '도착']];
+  const out = [[clock.LEAVE, '출발'], [clock.ARRIVE, '도착']];
   if (e.type === 'show') out.push([j.start, '시작'], [j.end, '끝']);
   else out.push(...(e.lastEntry ? [[clock.toMin(e.lastEntry), '입장 마감']] : []), [j.end, '문 닫음']);
   return out.map(([m, what]) => [face(m), what]);
@@ -123,7 +127,7 @@ function days(issue) {
     while (on.has(clock.DAYS[i + n])) n++;
     return `<td>${d}${ring(`${seed} ${d}`, cell * n + (n > 1 ? 4 : 8), tall).replace('<svg ', `<svg style="left:${n * 50}%" `)}</td>`;
   }).join('');
-  return `<div class="days"><p>${one && places.length > 1 ? `${COUNT[places.length]} 다 ` : ''}7시에 나와서 갈 수 있는 요일</p><table${one ? ' class="one"' : ''}>${(one ? places.slice(0, 1) : places).map((p, i) => `<tr>${one ? '' : `<th>${esc(p.short)}</th>`}${row(open[i], `${issue.id} ${i}`)}</tr>`).join('')}</table></div>`;
+  return `<div class="days"><p>${one && places.length > 1 ? `${COUNT[places.length]} 다 ` : ''}7시에 출발해도 갈 수 있는 요일</p><table${one ? ' class="one"' : ''}>${(one ? places.slice(0, 1) : places).map((p, i) => `<tr>${one ? '' : `<th>${esc(p.short)}</th>`}${row(open[i], `${issue.id} ${i}`)}</tr>`).join('')}</table></div>`;
 }
 
 // 사진이 있는 장은 framed다. 글은 위 720px, 사진 칸은 그 아래에 있다
@@ -136,14 +140,18 @@ function why(issue, photos) {
 }
 
 // 가격, 시간, 위치. 첫 쉼표 앞을 크게, 나머지는 작게 적는다
-const fact = (v) => { const [head, ...rest] = String(v).replace(/\n/g, ' ').split(', '); return `<b>${esc(glue(head))}</b>${rest.length ? ` ${esc(glue(rest.join(', ')))}` : ''}`; };
-const facts = (p) => `<dl>${[['가격', p.price], ['시간', p.hours], ['위치', p.where]].map(([k, v]) => `<div><dt>${k}</dt><dd>${fact(v)}</dd></div>`).join('')}</dl>`;
+// 카드에는 가격과 위치만 한 줄씩 싣는다. 길면 card에 짧게 적는다(rules.js가 막는다). 시간은 아래 시간표에, 주의할 점은 캡션과 링크 모음에 있다
+const facts = (p) => `<dl>${[['가격', 'price'], ['위치', 'where']].map(([k, f]) => `<div><dt>${k}</dt><dd><b>${flow((p.card && p.card[f]) || p[f])}</b></dd></div>`).join('')}</dl>`;
+
+// 마지막 장의 한 줄. 같이 갈 사람에게 보내 달라는 말이고, 글마다 share에 적어 바꾼다
+const SHARE = '같이 가고 싶은 사람에게 보내 주세요';
+const shareLine = (issue) => `<p class="share">${flow(issue.share || SHARE)}</p>`;
 
 // 장소는 모두 같은 틀이다. 사진이 없으면 사진 칸에 잉크를 깔고 추천 이유를 크게 적는다
 function placeCard(issue, photos, p) {
   const photo = photos[p.photo];
   const reason = sentences(p.reason);
-  const text = `<div class="body">${adTag(issue)}${heading(p.name, 68, 1)}<p class="what">${flow(p.what)}</p>${photo ? `<p class="reason">${reason}</p>` : ''}${p.caution ? `<p class="care">${sentences(p.caution)}</p>` : ''}${facts(p)}</div>`;
+  const text = `<div class="body">${adTag(issue)}${heading(p.name, 68, 1)}<p class="what">${flow(p.what)}</p>${photo ? `<p class="reason">${reason}</p>` : ''}${facts(p)}</div>`;
   const shot = photo ? figure(photo, p.focus, 'shot') : `<div class="shot plate"><p>${reason}</p></div>`;
   return shell(issue, 'place framed', `${text}${shot}${times(p.evenings)}${foot()}`);
 }
@@ -181,12 +189,12 @@ function booking(issue, photos) {
   const shot = picture(photos, own);
   return shell(issue, framed('booking', shot), `<div class="body">${adTag(issue)}${heading(title)}
     <ul>${list.map(({ name, p }) => `<li>${places.length > 1 ? `<h3>${esc(name)}</h3>` : ''}<p>${mixed ? `<b>${NEED[p.booking.need]}</b> ` : ''}${sentences(p.booking.how)}</p>${same ? '' : `<p class="url">${esc(shortUrl(p.booking.url))}</p>`}</li>`).join('')}</ul>
-    ${own.pick ? `<p class="pick">${lines(own.pick)}</p>` : ''}${memo(issue)}</div>${shot}${foot()}`);
+    ${own.pick ? `<p class="pick">${lines(own.pick)}</p>` : ''}${memo(issue)}${shareLine(issue)}</div>${shot}${foot()}`);
 }
 
 function wrap(issue, photos) {
   const shot = picture(photos, issue.wrap);
-  return shell(issue, framed('wrap', shot), `<div class="body">${adTag(issue)}${heading(issue.wrap.title)}${paragraphs(issue.wrap.body)}${memo(issue)}</div>${shot}${foot()}`);
+  return shell(issue, framed('wrap', shot), `<div class="body">${adTag(issue)}${heading(issue.wrap.title)}${paragraphs(issue.wrap.body)}${memo(issue)}${shareLine(issue)}</div>${shot}${foot()}`);
 }
 
 function cards(issue, photos = {}) {

@@ -121,15 +121,15 @@ test('안쪽 카드의 제목은 모두 같은 크기다. 남은 자리에 맞�
 
 test('장소 카드에는 가격, 시간, 위치가 있고 출처와 확인일 줄은 없다', () => {
   const card = html(shot(), 2, photos).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  for (const s of ['무료', '입장 마감 20:00', '시청역 1번 출구', '가나 미술관']) assert.ok(card.includes(s), s);
+  for (const s of ['무료', '8:00 입장 마감', '시청역 1번 출구', '가나 미술관']) assert.ok(card.includes(s), s);
   for (const s of ['확인', '12월 27일', 'HALL, 찍은 이']) assert.ok(!card.includes(s), s);
 });
 
-test('시간표는 7시에 나온 사람이 언제 무엇을 하는지 차례로 적는다', () => {
+test('시간표는 7시에 출발한 사람이 언제 무엇을 하는지 차례로 적는다', () => {
   const open = { days: ['수'], type: 'open', lastEntry: '20:30', close: '21:00' };
-  assert.deepStrictEqual(stops(open), [['7:00', '퇴근'], ['7:30', '도착'], ['8:30', '입장 마감'], ['9:00', '문 닫음']]);
-  assert.deepStrictEqual(stops({ ...open, lastEntry: null, close: '23:00' }), [['7:00', '퇴근'], ['7:30', '도착'], ['11:00', '문 닫음']]);
-  assert.deepStrictEqual(stops({ days: ['화'], type: 'show', start: '20:00', minutes: 110 }), [['7:00', '퇴근'], ['7:30', '도착'], ['8:00', '시작'], ['9:50', '끝']]);
+  assert.deepStrictEqual(stops(open), [['7:00', '출발'], ['7:30', '도착'], ['8:30', '입장 마감'], ['9:00', '문 닫음']]);
+  assert.deepStrictEqual(stops({ ...open, lastEntry: null, close: '23:00' }), [['7:00', '출발'], ['7:30', '도착'], ['11:00', '문 닫음']]);
+  assert.deepStrictEqual(stops({ days: ['화'], type: 'show', start: '20:00', minutes: 110 }), [['7:00', '출발'], ['7:30', '도착'], ['8:00', '시작'], ['9:50', '끝']]);
   assert.strictEqual(stops({ days: ['금'], type: 'show', start: '23:30', minutes: 60 }).at(-1)[0], '12:30');
 });
 
@@ -168,7 +168,7 @@ test('갈 수 있는 요일이 모두 같으면 한 줄만 크게 그린다', ()
   const rows = (issue) => (html(issue, 1).match(/<tr>/g) || []).length;
   assert.strictEqual(rows(three()), 1);
   assert.match(html(three(), 1), /<table class="one">/);
-  assert.match(html(three(), 1), /셋 다 7시에 나와서 갈 수 있는 요일/);
+  assert.match(html(three(), 1), /셋 다 7시에 출발해도 갈 수 있는 요일/);
   const mixed = three();
   mixed.places = mixed.places.map((p, i) => (i ? p : { ...p, evenings: [{ days: ['금'], type: 'open', lastEntry: '20:00', close: '21:00' }] }));
   assert.strictEqual(rows(mixed), 3);
@@ -298,4 +298,34 @@ test('붙여 읽어야 하는 말은 줄이 바뀌어도 떨어지지 않는다'
   assert.strictEqual(show('옛 잡지까지 500여 점'), '옛 잡지까지 500여_점');
   assert.strictEqual(show('jens kuu(2016), CC BY 2.0'), 'jens kuu(2016), CC_BY_2.0');
   assert.strictEqual(show('Gipe0001(2009), CC BY-SA 3.0'), 'Gipe0001(2009), CC_BY-SA_3.0');
+});
+
+test('장소 카드에는 핵심만 남긴다. 가격과 위치는 card에 적은 짧은 말을 싣고, 시간은 시간표가, 주의할 점은 캡션이 맡는다', () => {
+  const p = place({ price: '20,000원, 20시부터는 10,000원', where: '용산구 회나무로 33, 이태원역에서 700m', hours: '화~금 13:00~23:00', caution: '성인만 들어갈 수 있어요.', card: { where: '이태원역에서 700m' } });
+  const h = html(issue({ places: [p] }), 2);
+  for (const kept of ['<b>20,000원, 20시부터는 10,000원</b>', '<b>이태원역에서 700m</b>', 'class="times"']) assert.ok(h.includes(kept), kept);
+  for (const gone of ['회나무로', '<dt>시간</dt>', '13:00', '성인만']) assert.ok(!h.includes(gone), gone);
+});
+
+test('시간표는 퇴근이 아니라 출발로 적는다. 직장인이 아니어도 같은 시간표다', () => {
+  const h = html(issue(), 2);
+  assert.ok(h.includes('<b>7:00</b><span>출발</span>'));
+  assert.ok(!h.includes('퇴근</span>'));
+});
+
+test('마지막 장에만 같이 갈 사람에게 보내 달라는 한 줄을 적는다. 글마다 바꿔 쓸 수 있다', () => {
+  for (const i of [issue(), guide()]) {
+    const all = cards(i);
+    assert.match(all.at(-1).html.replace(/\u00a0/g, ' '), /<p class="share">.*보내 주세요/);
+    assert.ok(all.slice(0, -1).every((c) => !c.html.includes('class="share"')));
+  }
+  const own = cards(issue({ share: '같이 넘어질 사람에게 보내 주세요' })).at(-1).html.replace(/\u00a0/g, ' ');
+  assert.ok(own.includes('같이 넘어질 사람에게'));
+});
+
+test('표지의 핵심 줄은 따로 표시해서 크게 그린다', () => {
+  const look = { title: '구두 벗고\n스케이트\n1,000원', sub: '서울광장', photo: 'night', key: '1,000원' };
+  const h = html(issue({ cover: look }), 0, photos);
+  assert.ok(h.includes('<span class="key">1,000원</span>'), h);
+  assert.strictEqual((h.match(/class="key"/g) || []).length, 1);
 });
