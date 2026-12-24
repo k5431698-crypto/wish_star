@@ -22,7 +22,8 @@ function caption(issue, shots = {}) {
   for (const s of issue.steps || []) if (s.prompt) out.push(`[${s.title}]`, s.prompt, '');
 
   // 캡션의 주소는 눌리지 않고 글은 복사되지 않아서 링크 모음(lib/links.js)으로 안내한다
-  if ((issue.places || []).length) out.push('예약 페이지는 프로필 링크에서 바로 열 수 있어요.', '');
+  // 예약할 곳이 하나도 없으면 링크 모음과 같은 말(안내 페이지)을 쓴다
+  if ((issue.places || []).length) out.push(`${issue.places.every((p) => p.booking.need === 'none') ? '안내' : '예약'} 페이지는 프로필 링크에서 바로 열 수 있어요.`, '');
   if ((issue.steps || []).some((s) => s.prompt)) out.push('붙여 넣을 글은 프로필 링크에서 복사할 수 있어요.', '');
 
   const checked = lastChecked(issue);

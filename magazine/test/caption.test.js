@@ -35,10 +35,17 @@ test('카드마다 대체 텍스트를 하나씩 만든다', () => {
 });
 
 test('누를 수 없는 주소와 복사할 수 없는 프롬프트는 프로필 링크로 안내한다', () => {
-  assert.match(caption(make.issue()), /예약 페이지는 프로필 링크에서/);
+  const booked = make.issue({ places: [make.place({ booking: { need: 'required', how: '미리 예약해요', url: 'https://example.org/book' } })] });
+  assert.match(caption(booked), /예약 페이지는 프로필 링크에서/);
   const steps = (prompt) => ({ kind: 'guide', places: undefined, steps: [{ title: '가', body: ['나'], prompt }], wrap: { title: '끝', body: ['가'] } });
   assert.match(caption(make.issue(steps('저녁을 짜 줘.'))), /붙여 넣을 글은 프로필 링크에서/);
   assert.doesNotMatch(caption(make.issue(steps())), /프로필 링크/);
+});
+
+test('예약이 필요 없는 곳만 있으면 예약 페이지라고 하지 않는다', () => {
+  const c = caption(make.issue());
+  assert.match(c, /안내 페이지는 프로필 링크에서/);
+  assert.doesNotMatch(c, /예약 페이지/);
 });
 
 const shots = {
