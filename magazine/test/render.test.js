@@ -157,6 +157,39 @@ test('카드의 글씨는 폰에서 읽히는 크기다', async (t) => {
   }
 });
 
+test('둘째 장 물음은 어느 표지에서든 카드 안에, 다른 글자와 겹치지 않고 손글씨로 놓인다', async (t) => {
+  const looks = [{ layout: 'full' }, { layout: 'full', at: 'bottom' }, { layout: 'page', at: 'bottom' }, { layout: 'page', at: 'top' }, { layout: 'page', at: 'right', face: 'myungjo' }, { layout: 'sheet', photos: ['a', 'b'] }, { layout: 'word' }, { layout: 'sheet', photos: ['a', 'b'], title: '수요일 밤엔\n전시가\n0원', key: '0원' }];
+  for (const look of looks) {
+    const text = { sub: '국립 박물관과 미술관 세 곳이\n밤 9시까지 열어요', next: '몇 시부터 0원일까?' };
+    const { page, problems } = await open(t, cards(issue({ cover: cover('a', { ...text, ...look }) }), shots)[0].html);
+    assert.deepStrictEqual(problems, [], JSON.stringify(look));
+    const next = await box(page, '.next');
+    assert.ok(next.l >= 0 && next.r <= 1080 && next.b <= 1350, `${JSON.stringify(look)} ${JSON.stringify(next)}`);
+    for (const sel of ['h1', '.name', '.sub span']) for (const r of await inked(page, sel)) assert.ok(apart(next, r), `${JSON.stringify(look)} ${sel} ${JSON.stringify([next, r])}`);
+    assert.match(await page.$eval('.next', (el) => getComputedStyle(el).fontFamily), /Nanum Pen/);
+  }
+});
+
+test('좁은 칸의 물음은 말이 되는 자리에서 끊긴다', async (t) => {
+  for (const [next, one, two] of [['왜 하필 7시 반?', '7시', '반?'], ['8시 것만 고른 이유', '고른', '이유']]) {
+    const c = cover('a', { layout: 'page', at: 'bottom', title: '저녁\n세 시간', sub: '퇴근길에도 데이트에도\n갈 곳을 모아요', next });
+    const { page } = await open(t, cards(issue({ cover: c }), shots)[0].html);
+    const tops = await page.$eval('.next', (el, words) => words.map((word) => {
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+        const at = node.data.replace(/\u00a0/g, ' ').indexOf(word);
+        if (at < 0) continue;
+        const range = document.createRange();
+        range.setStart(node, at);
+        range.setEnd(node, at + word.length);
+        return Math.round(range.getBoundingClientRect().top);
+      }
+      return null;
+    }), [one, two]);
+    assert.ok(tops[0] !== null && tops[0] === tops[1], `${next} ${tops}`);
+  }
+});
+
 test('표지의 핵심 줄은 다른 줄보다 훨씬 크고 잉크 색이다', async (t) => {
   const look = cover('a', { title: '구두 벗고\n스케이트\n1,000원', key: '1,000원' });
   const { page, problems } = await open(t, cards(issue({ cover: look }), shots)[0].html);

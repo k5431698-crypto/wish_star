@@ -69,3 +69,7 @@ test('카드에서 뺀 주의할 점은 캡션에 적는다', () => {
   const c = caption(make.issue({ places: [make.place({ caution: '1월 1일은\n쉬어요.' })] }));
   assert.ok(c.includes('1월 1일은 쉬어요.'), c);
 });
+
+test('대체 텍스트의 표지 설명에 둘째 장 물음도 들어간다', () => {
+  assert.ok(altTexts(make.issue({ cover: { title: '가', sub: '나', next: '왜 8시냐면' } }))[0].includes('왜 8시냐면'));
+});

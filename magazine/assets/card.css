@@ -39,6 +39,18 @@ figure img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cover .wide .key { color: var(--pen); }
 .cover:is(.on-black, .on-photo) .wide .key { color: var(--ink); }
 .cover.on-ink .wide .key { color: inherit; }
+/* 둘째 장이 답하는 물음(cover.next). 손글씨와 화살표. 사진 위에서는 잉크를 깔아 읽히게 한다 */
+.next { display: block; width: fit-content; text-wrap: balance; margin-top: 22px; font: 400 64px/1.12 'Nanum Pen', 'Wanted Sans', sans-serif; letter-spacing: -.01em; color: var(--pen); }
+.next i { font-style: normal; white-space: nowrap; }
+.next .arrow { margin-left: 14px; vertical-align: -2px; overflow: visible; }
+.next .arrow path { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+:is(.on-black, .on-photo) .next { color: var(--ink); }
+.on-ink .next { color: #111; }
+.full .sub { align-self: stretch; }
+/* 사진 세 장 표지는 글자 칸이 좁아서 위 사진을 줄여 자리를 낸다 */
+.cover.sheet.has-next { grid-template-rows: 390px 1fr 1fr; }
+.sheet .next { margin-top: 16px; font-size: 58px; }
+.full .next { margin: 26px 0 0 auto; padding: 2px 22px 8px; background: var(--ink); color: #111; rotate: -2deg; }
 
 .full { padding: 44px; }
 .full .photo { position: absolute; inset: 0; }

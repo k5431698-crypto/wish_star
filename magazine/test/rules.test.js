@@ -261,3 +261,10 @@ test('표지에서 크게 키울 줄은 제목의 한 줄과 똑같아야 한다
   assert.match(errs(make.issue({ cover })), /cover\.key/);
   assert.doesNotMatch(errs(make.issue({ cover: { ...cover, key: '1,000원' } })), /cover\.key/);
 });
+
+test('표지의 둘째 장 물음은 18자 안이고, 없으면 알려 준다', () => {
+  const cover = (next) => ({ title: '가\n나', sub: '다', next });
+  assert.match(errs(make.issue({ cover: cover('이 물음은 열여덟 글자를 훨씬 넘기는 긴 문장이에요') })), /cover\.next/);
+  assert.match(check(make.issue()).warnings.join('\n'), /둘째 장/);
+  assert.doesNotMatch(check(make.issue({ cover: cover('왜 8시냐면') })).warnings.join('\n'), /둘째 장/);
+});

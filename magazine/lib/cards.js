@@ -5,7 +5,7 @@ const clock = require('./clock');
 const { NEED, shortUrl } = require('./caption');
 const { layoutOf, coverPhotos } = require('./photos');
 const { esc, glue, lines, flow } = require('./text');
-const { ring, blanks } = require('./pen');
+const { ring, arrow, blanks } = require('./pen');
 
 const W = 1080;
 const H = 1350;
@@ -66,6 +66,13 @@ const TITLE = { // 제목이 쓸 수 있는 폭과 높이
   full: [992, 620], page: [992, 560], 'page at-bottom': [580, 430], sheet: [572, 560], word: [992, 1010],
 };
 
+// 둘째 장이 답하는 물음. 손글씨로 적고, 화살표는 마지막 낱말과 함께 다닌다
+function teaser(issue) {
+  const words = flow(issue.cover.next).split(' ');
+  const last = words.pop();
+  return `<b class="next">${words.map((w) => `${w} `).join('')}<i>${last}${arrow(`${issue.id} next`)}</i></b>`;
+}
+
 function front(issue, photos, { h, tall }) {
   const { cover } = issue;
   const layout = layoutOf(cover);
@@ -74,12 +81,12 @@ function front(issue, photos, { h, tall }) {
   const at = { full: cover.at || (main && main.at) || 'top', page: cover.at || 'bottom', sheet: cover.at || 'right', word: 'top' }[layout];
   const side = layout !== 'sheet' && ['left', 'right'].includes(at);
   const ground = cover.ground || (cover.fade ? 'black' : layout === 'word' ? 'ink' : layout === 'full' ? 'photo' : 'paper');
-  const kind = ['cover', layout, `at-${at}`, `on-${ground}`, side && 'side', cover.face, shots.length && `with-${shots.length}`, tall && 'tall'].filter(Boolean).join(' ');
+  const kind = ['cover', layout, `at-${at}`, `on-${ground}`, side && 'side', cover.face, shots.length && `with-${shots.length}`, tall && 'tall', cover.next && !tall && 'has-next'].filter(Boolean).join(' ');
   const [width, room] = TITLE[`${layout} at-${at}`] || TITLE[layout];
   const size = (cover.size || 100) / 100; // 제목이 사진의 주인공을 가리면 줄인다
   const title = side ? `<h1 class="down"${cover.size ? ` style="height:${Math.round(H * size)}px"` : ''}>${lines(cover.title)}</h1>` : poster('h1', cover.title, Math.round(width * size), cover.form ? 620 : room, cover.fade, cover.key);
   return shell(issue, kind, `${shots.map((s, i) => figure(s, (cover.focuses || [])[i] || (i === 0 && cover.focus), `photo p${i + 1}`)).join('')}
-    <div class="words"><header>${NAME}${adTag(issue)}</header>${title}${cover.form ? `<div class="form">${blanks(cover.form)}</div>` : ''}<p class="sub"><span>${lines(cover.sub)}</span></p></div>`, { h });
+    <div class="words"><header>${NAME}${adTag(issue)}</header>${title}${cover.form ? `<div class="form">${blanks(cover.form)}</div>` : ''}<p class="sub"><span>${lines(cover.sub)}</span>${cover.next && !tall ? teaser(issue) : ''}</p></div>`, { h });
 }
 
 const cover = (issue, photos) => front(issue, photos, { h: H });

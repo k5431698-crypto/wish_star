@@ -40,7 +40,7 @@ function altTexts(issue, shots = {}) {
   const flat = (s) => String(s).replace(/\s*\n\s*/g, ' ');
   const ad = issue.sponsor ? '광고. ' : '';
   const seen = (x) => (shots[x.photo] ? ` 사진: ${shots[x.photo].shows}.` : '');
-  const out = [`${ad}표지. ${flat(issue.cover.title)}. ${flat(issue.cover.sub || '')}.${seen(issue.cover)}`, `${flat(issue.why.title)}. ${issue.why.body.map(flat).join(' ')}${seen(issue.why)}`];
+  const out = [`${ad}표지. ${flat(issue.cover.title)}. ${flat(issue.cover.sub || '')}.${issue.cover.next ? ` ${flat(issue.cover.next)}` : ''}${seen(issue.cover)}`, `${flat(issue.why.title)}. ${issue.why.body.map(flat).join(' ')}${seen(issue.why)}`];
   for (const p of issue.places || []) {
     const e = clock.best(p);
     const j = e && clock.judge(e);

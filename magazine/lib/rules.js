@@ -52,6 +52,7 @@ function wrongWeekdays(text, issueDate) {
 }
 
 const CARD_LINE = 24; // 장소 카드의 가격·위치 한 줄에 들어가는 글자 수
+const NEXT_MAX = 18; // 표지의 둘째 장 물음
 
 function checkPlace(p, issue, errors, warnings) {
   const at = p.name || '이름 없는 곳';
@@ -169,6 +170,10 @@ function check(issue, all = [], shots = null) {
 
   const { title: headline = '', key: bigLine } = issue.cover || {};
   if (bigLine && !String(headline).split('\n').includes(bigLine)) errors.push(`cover.key "${bigLine}"는 표지 제목의 한 줄과 똑같아야 해요`);
+
+  const teaser = (issue.cover || {}).next;
+  if (!teaser) warnings.push('표지에 둘째 장이 궁금해지는 한 줄이 없어요 (cover.next)');
+  else if ([...teaser].length > NEXT_MAX) errors.push(`cover.next는 ${NEXT_MAX}자 안으로 적어요`);
 
   const text = readerText(issue).join('\n');
   for (const re of BAIT) {

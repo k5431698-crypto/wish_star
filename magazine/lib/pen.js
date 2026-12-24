@@ -31,8 +31,19 @@ function ring(seed, w, h) {
   return `<svg class="ring" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><path d="${d}"/></svg>`;
 }
 
+// 다음 장 쪽을 가리키는 화살표. 몸통은 살짝 휘고 촉은 한 번에 꺾어 긋는다
+function arrow(seed, w = 84, h = 36) {
+  const roll = dice(seed);
+  const jit = (v) => (roll() - 0.5) * v;
+  const p = (x, y) => `${x.toFixed(1)},${y.toFixed(1)}`;
+  const [x, y] = [w - 4 + jit(4), h / 2 + jit(6)];
+  const d = `M${p(4 + jit(4), h / 2 + 5 + jit(6))}C${p(w * 0.32, h / 2 - 7 + jit(8))} ${p(w * 0.62, h / 2 + 8 + jit(8))} ${p(x, y)}`
+    + `M${p(x - 19 + jit(4), y - 11 + jit(4))}L${p(x, y)}L${p(x - 16 + jit(4), y + 12 + jit(4))}`;
+  return `<svg class="arrow" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><path d="${d}"/></svg>`;
+}
+
 // [바꿔 쓸 말]은 손글씨로 채운 빈칸이 된다
 const fill = (s) => esc(glue(s)).replace(/\[([^\]\n]+)\]/g, '<i class="pen">$1</i>');
 const blanks = (s) => String(s).split('\n').map((l) => `<span>${fill(l)}</span>`).join('');
 
-module.exports = { ring, fill, blanks };
+module.exports = { ring, arrow, fill, blanks };

@@ -329,3 +329,12 @@ test('표지의 핵심 줄은 따로 표시해서 크게 그린다', () => {
   assert.ok(h.includes('<span class="key">1,000원</span>'), h);
   assert.strictEqual((h.match(/class="key"/g) || []).length, 1);
 });
+
+test('표지에 둘째 장이 답할 물음이 있으면 손으로 그린 화살표와 함께 싣는다. 스토리에는 넘길 장이 없어 뺀다', () => {
+  const i = issue({ cover: { title: '구두 벗고\n스케이트', sub: '서울광장', next: '밥 먹고 가면 늦을까?' } });
+  const next = /<b class="next">([\s\S]*?)<\/b>/.exec(html(i, 0))[1];
+  assert.strictEqual(next.replace(/<[^>]+>/g, ''), '밥 먹고 가면 늦을까?');
+  assert.match(next, /<i>늦을까\?<svg class="arrow"/); // 화살표는 마지막 낱말에 붙어 다닌다
+  assert.ok(!story(i).includes('class="next"'));
+  assert.ok(!html(issue(), 0).includes('class="next"'));
+});

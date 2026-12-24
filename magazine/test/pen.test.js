@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { ring, blanks } = require('../lib/pen');
+const { ring, arrow, blanks } = require('../lib/pen');
 
 const path = (svg) => /d="([^"]+)"/.exec(svg)[1];
 
@@ -34,4 +34,10 @@ test('길게 두른 동그라미는 양 끝 글자를 긋지 않게 끝이 뭉�
   // 끝에서 34px 들어온 곳(첫 글자가 시작하는 자리)에서 위아래로 글자 키의 절반보다 넉넉히 떨어져 있어야 한다
   const near = points.filter(([x]) => Math.abs(x - left - 34) < 9).map(([, y]) => Math.abs(y - (Math.min(...points.map((p) => p[1])) + Math.max(...points.map((p) => p[1]))) / 2));
   assert.ok(near.length && Math.min(...near) > 26, `${near}`);
+});
+
+test('손으로 그린 화살표도 자리마다 다르고, 다시 그려도 그대로다', () => {
+  assert.match(arrow('글 0'), /^<svg class="arrow"[^>]*><path d="M/);
+  assert.strictEqual(arrow('글 0'), arrow('글 0'));
+  assert.notStrictEqual(path(arrow('글 0')), path(arrow('글 1')));
 });
