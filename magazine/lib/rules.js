@@ -2,6 +2,7 @@
 const clock = require('./clock');
 const plan = require('./plan');
 const { ICONS } = require('./icons');
+const { problem, used } = require('./photos');
 
 const FRESH_DAYS = 14;
 const MAX_CARDS = 10;
@@ -11,6 +12,11 @@ const REPEAT_DAYS = 30;
 
 const BAIT = [/댓글(에|로|창에)?[^.\n]{0,20}(남기|달아|적어|써)/, /팔로우(하면|하시면|해야|한 분)/, /(DM|디엠)[^.\n]{0,8}(주|보내|문의)/i, /(저장|공유|좋아요)하(면|시면)[^.\n]{0,12}(드려|보내)/];
 const HYPE = ['인생', '핫플', '역대급', '무조건', '꼭 가', '미쳤', '미친', '최고의', '유일한', '대박', '강추'];
+// 어디서나 보는 홍보 문구. 장면이나 숫자로 바꿔 쓴다
+const DULL = [/만나 ?(보세요|볼 수)/, /특별한 (경험|시간|하루|순간)/, /단순한 [^.\n]{1,20} 아니라/, /놓치지 마세요/, /지금 바로/, /[—–]/];
+const FEEL = /조용(하|해|한)|분위기(가|도)? ?(좋|있)|아늑|편안|(의자|자리|좌석)[가도] 편|맛있|친절/;
+const TITLE_LINE = 7; // 표지 제목 한 줄의 글자 수(띄어쓰기 포함). 넘으면 글자가 작아진다
+const HOOK = 60;
 const PAID = /협찬|제공받|원고료|초대받|유료 ?광고/;
 
 const DAY_MS = 86400000;
@@ -23,7 +29,7 @@ function cardCount(issue) {
 
 // 독자가 보게 될 글자만 모은다. 출처 주소처럼 화면에 안 나오는 값은 뺀다.
 function readerText(node, key = '') {
-  if (typeof node === 'string') return ['url', 'checked', 'id', 'date', 'expires', 'from', 'until', 'closed', 'icon', 'type', 'kind', 'category', 'how_checked'].includes(key) ? [] : [node];
+  if (typeof node === 'string') return ['url', 'checked', 'id', 'date', 'expires', 'from', 'until', 'closed', 'icon', 'type', 'kind', 'category', 'photo', 'focus', 'at', 'light', 'dark'].includes(key) ? [] : [node];
   if (Array.isArray(node)) return node.flatMap((x) => readerText(x, key));
   if (node && typeof node === 'object') return Object.entries(node).flatMap(([k, v]) => (k === 'sponsor' || k === 'sources' ? [] : readerText(v, k)));
   return [];
@@ -72,7 +78,23 @@ function checkPlace(p, issue, errors, warnings) {
   if (sources.length && !sources.some((s) => s.how === 'page')) warnings.push(`${at}: 검색으로만 확인했어요. 공식 페이지를 직접 열어 보세요`);
 }
 
-function check(issue, all = []) {
+function checkPhotos(issue, others, shots, errors, warnings) {
+  for (const { name, where, at } of used(issue)) {
+    const p = shots[name];
+    const spot = where === 'cover' ? '표지' : at;
+    if (!p) { errors.push(`${spot}: 사진첩에 없는 사진이에요 (${name})`); continue; }
+    const bad = problem(p, where, Boolean(issue.sponsor));
+    if (bad) errors.push(`${spot}: ${bad}`);
+    if (where === 'place' && p.kind !== 'place') errors.push(`${spot}: 장소 칸에는 그곳을 찍은 사진만 써요 (${name}). 없으면 빼면 이름이 크게 나와요`);
+  }
+  const { photo } = issue.cover || {};
+  if (!photo) warnings.push('표지 사진이 없어요. 사진이 있는 표지가 훨씬 눈에 띄어요');
+  const again = photo && others.find((o) => o.cover && o.cover.photo === photo && Math.abs(daysBetween(o.date, issue.date)) <= REPEAT_DAYS);
+  if (again) warnings.push(`표지 사진을 ${again.date} 글에서도 썼어요 (${photo})`);
+}
+
+// shots는 사진첩(photos.json). 주지 않으면 사진은 검사하지 않는다
+function check(issue, all = [], shots = null) {
   const errors = [];
   const warnings = [];
   const others = all.filter((i) => i.id !== issue.id);
@@ -100,6 +122,8 @@ function check(issue, all = []) {
 
   if (issue.kind !== 'guide' && plan.HOLIDAYS[issue.date]) warnings.push(`발행일이 공휴일이에요 (${plan.HOLIDAYS[issue.date]}). 그날 문을 여는지 확인하세요`);
 
+  if (shots) checkPhotos(issue, others, shots, errors, warnings);
+
   const n = cardCount(issue);
   if (n > MAX_CARDS) errors.push(`카드가 ${n}장이에요. ${MAX_CARDS}장까지만 만들어요`);
   if (((issue.caption && issue.caption.tags) || []).length > MAX_TAGS) errors.push(`해시태그는 ${MAX_TAGS}개까지예요`);
@@ -110,6 +134,15 @@ function check(issue, all = []) {
     if (m) errors.push(`댓글·팔로우 유도 문구가 있어요: "${m[0]}"`);
   }
   for (const w of HYPE) if (text.includes(w)) errors.push(`부풀린 말이 있어요: "${w}"`);
+  for (const re of DULL) {
+    const m = re.exec(text);
+    if (m) errors.push(`흔한 문구가 있어요: "${m[0]}". 장면이나 숫자로 바꿔 쓰세요`);
+  }
+  const feel = FEEL.exec(text);
+  if (feel) warnings.push(`가 보지 않으면 알 수 없는 말이 있어요: "${feel[0]}". 공식 안내에 적힌 사실이 아니면 빼세요`);
+  const title = ((issue.cover && issue.cover.title) || '').split('\n');
+  if (title.length > 2 || title.some((l) => l.length > TITLE_LINE)) warnings.push(`표지 제목은 두 줄, 한 줄에 ${TITLE_LINE - 1}글자 안쪽일 때 가장 눈에 띄어요`);
+  if (((issue.caption && issue.caption.hook) || '').length > HOOK) warnings.push(`캡션 첫 줄이 ${HOOK}글자를 넘어요. 피드에서 잘리니 결론부터 짧게 적으세요`);
   if (!issue.sponsor && PAID.test(text)) errors.push(`대가를 받았다는 말이 있는데 광고로 표시하지 않았어요: "${PAID.exec(text)[0]}"`);
   if (issue.sponsor) {
     const share = plan.adShare([...others, issue], issue.date);

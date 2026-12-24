@@ -133,3 +133,72 @@ test('공휴일에 나가는 장소 글은 그날 문을 여는지 확인하라�
   assert.match(warn('2027-03-01'), /삼일절/);
   assert.doesNotMatch(warn('2027-03-03'), /공휴일/);
 });
+
+const shots = {
+  night: { file: 'night.jpg', by: '문화재청', licence: '공공누리 1유형', source: 'https://example.org/a', shows: '밤의 온실', kind: 'place', taken: '2013' },
+  hall: { file: 'hall.jpg', by: '가나', licence: 'CC BY-SA 4.0', source: 'https://example.org/b', shows: '박물관 야경', kind: 'place', taken: '2017' },
+  mood: { file: 'mood.jpg', by: 'Adobe Stock', licence: 'Adobe Stock', source: 'https://example.org/c', shows: '전구', kind: 'mood' },
+};
+const pictured = (cover, photo) => make.issue({ cover: { title: '가', sub: '나', photo: cover }, places: [make.place(photo ? { photo } : {})] });
+
+test('사진첩에 없는 사진과 쓸 수 없는 사진은 막는다', () => {
+  assert.match(check(pictured('nope'), [], shots).errors.join('\n'), /사진첩에 없는 사진이에요 \(nope\)/);
+  assert.match(check(pictured('hall'), [], shots).errors.join('\n'), /표지.*CC BY-SA 4\.0/s);
+  assert.deepEqual(check(pictured('night', 'hall'), [], shots).errors, []);
+});
+
+test('장소 칸에는 그곳을 찍은 사진만 쓴다', () => {
+  assert.match(check(pictured('mood', 'mood'), [], shots).errors.join('\n'), /가나 미술관.*그곳을 찍은 사진만/s);
+  assert.deepEqual(check(pictured('mood'), [], shots).errors, []);
+});
+
+test('광고에는 이름을 밝히고 빌린 사진을 쓰지 않는다', () => {
+  const ad = { ...pictured('mood', 'hall'), sponsor: { name: '가나 공방' } };
+  assert.match(check(ad, Array.from({ length: 9 }, (_, i) => make.issue({ id: `80${i}-x`, date: '2026-12-21' })), shots).errors.join('\n'), /광고주에게 받은 사진/);
+});
+
+test('표지 사진이 없거나 30일 안에 또 쓰면 알려 준다', () => {
+  assert.match(check(make.issue(), [], shots).warnings.join('\n'), /표지 사진이 없어요/);
+  const again = check(pictured('night'), [make.issue({ id: '901-b', date: '2026-12-21', cover: { title: '가', sub: '나', photo: 'night' } })], shots).warnings.join('\n');
+  assert.match(again, /표지 사진.*2026-12-21/);
+  assert.doesNotMatch(check(pictured('night'), [], shots).warnings.join('\n'), /표지 사진/);
+});
+
+test('사진 이름과 자리는 독자가 읽는 글로 보지 않는다', () => {
+  const i = make.issue({ cover: { title: '가', sub: '나', photo: '인생', focus: '핫플', at: '대박', light: '강추', dark: '미친' } });
+  assert.doesNotMatch(check(i).errors.join('\n'), /부풀린/);
+});
+
+test('추천 이유와 단계의 사진도 사진첩에 있고 쓸 수 있는 것인지 본다', () => {
+  const g = (photo) => make.issue({ kind: 'guide', category: 'ai', date: '2027-01-01', places: undefined, cover: { title: '가', sub: '나', photo: 'mood' }, why: { title: '가', body: ['나'], photo }, steps: [{ title: '다', body: ['라'], photo }], wrap: { title: '끝', body: ['가'] } });
+  const bad = check(g('nope'), [], shots).errors.join('\n');
+  assert.match(bad, /추천 이유: 사진첩에 없는 사진/);
+  assert.match(bad, /다: 사진첩에 없는 사진/);
+  assert.deepEqual(check(g('mood'), [], shots).errors, []); // 장소가 아니라 분위기를 보여 주는 자리다
+  assert.deepEqual(check(g('hall'), [], shots).errors, []); // 글자를 얹지 않으니 CC BY-SA도 된다
+});
+
+for (const dull of ['밤의 미술관을 만나 보세요', '특별한 경험이 기다려요', '단순한 전시가 아니라 하루의 쉼표예요', '이번 주를 놓치지 마세요', '밤 9시까지 — 매주 수요일']) {
+  test(`어디서나 보는 홍보 문구를 막는다: ${dull.slice(0, 9)}`, () => {
+    assert.match(errs(make.issue({ why: { title: '가', body: [dull] } })), /흔한 문구/);
+  });
+}
+
+test('가 보지 않으면 알 수 없는 느낌은 근거를 확인하라고 알린다', () => {
+  const warn = (reason) => check(make.issue({ places: [make.place({ reason })] })).warnings.join('\n');
+  for (const w of ['평일 저녁에는 조용해요.', '분위기가 좋아요.', '의자가 편해요.', '커피가 맛있어요.']) assert.match(warn(w), /가 보지 않으면/, w);
+  assert.doesNotMatch(warn('작품이 열두 점뿐이라 한 시간이면 충분해요.'), /가 보지 않으면/);
+});
+
+test('표지 제목이 두 줄을 넘거나 한 줄이 길면 알린다', () => {
+  const warn = (title) => check(make.issue({ cover: { title, sub: '나' } })).warnings.join('\n');
+  assert.match(warn('수요일엔 밤 9시까지\n여는 전시 3곳'), /표지 제목/);
+  assert.match(warn('천 원\n짜리\n산책'), /표지 제목/);
+  assert.doesNotMatch(warn('책 읽을 곳\n가방은 역에'), /표지 제목/);
+});
+
+test('캡션 첫 줄이 길면 피드에서 잘린다고 알린다', () => {
+  const warn = (hook) => check(make.issue({ caption: { hook, body: '', tags: [] } })).warnings.join('\n');
+  assert.match(warn('가'.repeat(61)), /첫 줄/);
+  assert.doesNotMatch(warn('퇴근 후에도 문을 여는 미술관이 있어요.'), /첫 줄/);
+});

@@ -38,7 +38,7 @@ function show() {
 }
 
 const days = document.getElementById('days');
-days.innerHTML = ['', ...week].map((d, n) => `<button type="button" data-day="${d}" aria-pressed="${!d}"><i></i><span>${!d ? '전체' : n === 1 ? '오늘' : letter(d)}</span><span>${d && +d.slice(8)}</span></button>`).join('');
+days.innerHTML = ['', ...week].map((d, n) => `<button type="button" data-day="${d}" aria-pressed="${!d}"><span>${!d ? '전체' : n === 1 ? '오늘' : letter(d)}</span>${d ? `<b>${+d.slice(8)}</b>` : ''}</button>`).join('');
 days.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;

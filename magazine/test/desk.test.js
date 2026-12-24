@@ -3,12 +3,12 @@ const assert = require('node:assert');
 const { deskPost, bundle } = require('../lib/desk');
 const { issue, place } = require('./helpers');
 
-const files = ['01-cover.png', '02-why.png', '03-place.png', '04-booking.png', 'story.png'];
+const files = ['01-cover.jpg', '02-why.jpg', '03-place.jpg', '04-booking.jpg', 'story.jpg'];
 
 test('편집실 글에는 카드 순서대로 그림 주소가 있고 스토리는 따로 둔다', () => {
   const p = deskPost(issue(), files);
   assert.deepStrictEqual(p.images, files.slice(0, 4).map((f) => `img/900-sample/${f}`));
-  assert.strictEqual(p.story, 'img/900-sample/story.png');
+  assert.strictEqual(p.story, 'img/900-sample/story.jpg');
   assert.strictEqual(p.alts.length, p.images.length);
   assert.ok(p.caption.includes('가나 미술관'));
 });
@@ -30,7 +30,7 @@ test('검색으로만 확인한 곳은 공식 확인이 아니라고 표시한�
 
 test('활용법 글은 확인할 장소가 없고 프롬프트를 따로 준다', () => {
   const g = issue({ kind: 'guide', places: undefined, steps: [{ title: '붙여 넣기', body: ['복사해요.'], prompt: '저녁을 짜 줘.', icon: 'chat' }], wrap: { title: '끝', body: ['가'] } });
-  const p = deskPost(g, ['01-cover.png', '02-why.png', '03-step.png', '04-wrap.png', 'story.png']);
+  const p = deskPost(g, ['01-cover.jpg', '02-why.jpg', '03-step.jpg', '04-wrap.jpg', 'story.jpg']);
   assert.deepStrictEqual(p.facts, []);
   assert.deepStrictEqual(p.prompts, [{ title: '붙여 넣기', text: '저녁을 짜 줘.' }]);
 });
@@ -55,7 +55,7 @@ test('올릴 목록에는 고른 글의 그림과 글자 파일 두 개만 들�
   const a = issue({ id: '020-a', date: '2027-02-01' });
   const b = issue({ id: '021-b', date: '2027-02-03' });
   const { files } = bundle([a, b], '2027-02-10', ['021-b']);
-  assert.deepStrictEqual(files, ['posts.json', 'issues.json', ...['01-cover', '02-why', '03-place', '04-booking', 'story'].map((n) => `img/021-b/${n}.png`)]);
+  assert.deepStrictEqual(files, ['posts.json', 'issues.json', ...['01-cover', '02-why', '03-place', '04-booking', 'story'].map((n) => `img/021-b/${n}.jpg`)]);
   assert.strictEqual(bundle([a, b], '2027-02-10').files.length, 12);
   assert.deepStrictEqual(bundle([a, b], '2027-02-10', []).files, ['posts.json', 'issues.json']); // 그림이 그대로인 날
 });
@@ -63,5 +63,33 @@ test('올릴 목록에는 고른 글의 그림과 글자 파일 두 개만 들�
 test('30일을 넘긴 지 14일 안쪽인 글의 그림만 뺄 목록에 넣는다', () => {
   const just = issue({ id: '010-just', date: '2027-01-08' });
   const long = issue({ id: '001-long', date: '2026-12-28' }); // 이미 뺀 글
-  assert.deepStrictEqual(bundle([just, long], '2027-02-15').remove, ['01-cover', '02-why', '03-place', '04-booking', 'story'].map((n) => `img/010-just/${n}.png`));
+  assert.deepStrictEqual(bundle([just, long], '2027-02-15').remove, ['01-cover', '02-why', '03-place', '04-booking', 'story'].map((n) => `img/010-just/${n}.jpg`));
+});
+
+const shots = {
+  night: { file: 'night.jpg', by: '문화재청', licence: '공공누리 1유형', source: 'https://example.org/a', shows: '밤의 온실', kind: 'place', taken: '2013', sha: 'aaaa' },
+  mood: { file: 'mood.jpg', by: 'Adobe Stock', licence: 'Adobe Stock', source: 'https://example.org/c', shows: '전구', kind: 'mood', sha: 'bbbb' },
+};
+const pictured = issue({ cover: { title: '가', sub: '나', photo: 'mood' }, places: [place({ photo: 'night' })] });
+
+test('편집실 글에는 쓴 사진의 출처와 조건, 원본 주소가 있다', () => {
+  assert.deepStrictEqual(deskPost(pictured, files, [pictured], shots).photos, [
+    { where: '표지', text: '참고 사진 Adobe Stock', shows: '전구', place: false, url: 'https://example.org/c', terms: 'https://stock.adobe.com/license-terms' },
+    { where: '가나 미술관', text: '사진 밤의 온실, 문화재청(2013), 공공누리 1유형', shows: '밤의 온실', place: true, url: 'https://example.org/a', terms: 'https://www.kogl.or.kr/info/license.do' },
+  ]);
+});
+
+test('새로 구한 사진만 올릴 목록에 넣고, 사진첩은 바뀐 날에만 올린다', () => {
+  const make = (known) => bundle([pictured], '2026-12-28', [], { list: shots, known }).files;
+  assert.deepStrictEqual(make({ night: shots.night }), ['posts.json', 'issues.json', 'photos.json', 'photo/mood.jpg']);
+  assert.deepStrictEqual(make({ ...shots, night: { ...shots.night, focus: '10% 50%' } }), ['posts.json', 'issues.json', 'photos.json']); // 설명만 고친 날
+  assert.deepStrictEqual(make(shots), ['posts.json', 'issues.json']);
+});
+
+test('편집실 글에는 카드와 같은 두 색이 있다', () => {
+  const lit = { ...shots, mood: { ...shots.mood, light: '#FFD98A', dark: '#071633' } };
+  assert.deepStrictEqual(deskPost(pictured, files, [pictured], lit).tone, { light: '#FFD98A', dark: '#071633' });
+  const own = issue({ cover: { title: '가', sub: '나', photo: 'mood', light: '#FFFFFF' } });
+  assert.strictEqual(deskPost(own, files, [own], lit).tone.light, '#FFFFFF'); // 손으로 고친 색이 먼저다
+  assert.match(deskPost(issue(), files).tone.dark, /^#[0-9A-F]{6}$/); // 사진이 없으면 분야 색
 });

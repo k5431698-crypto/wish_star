@@ -40,3 +40,27 @@ test('누를 수 없는 주소와 복사할 수 없는 프롬프트는 프로필
   assert.match(caption(make.issue(steps('저녁을 짜 줘.'))), /프롬프트는 프로필 링크에서/);
   assert.doesNotMatch(caption(make.issue(steps())), /프로필 링크/);
 });
+
+const shots = {
+  night: { file: 'night.jpg', by: '문화재청', licence: '공공누리 1유형', source: 'https://example.org/a', shows: '밤의 온실', kind: 'place', taken: '2013' },
+  mood: { file: 'mood.jpg', by: 'Adobe Stock', licence: 'Adobe Stock', source: 'https://example.org/c', shows: '불 켜진 사무실', kind: 'mood' },
+};
+
+test('캡션 끝에 쓴 사진의 출처를 한 번씩만 적는다', () => {
+  const i = make.issue({ cover: { title: '가', sub: '나', photo: 'mood' }, places: [make.place({ photo: 'night' }), make.place({ name: '다라', photo: 'night' })] });
+  const c = caption(i, shots);
+  assert.equal(c.split('사진 밤의 온실, 문화재청(2013), 공공누리 1유형').length, 2);
+  assert.match(c, /참고 사진 Adobe Stock/);
+  assert.ok(c.indexOf('참고 사진') < c.indexOf('#퇴근후'));
+  assert.doesNotMatch(caption(make.issue(), shots), /사진/);
+});
+
+test('대체 텍스트는 사진에 무엇이 있는지도 말한다', () => {
+  const a = altTexts(make.issue({ cover: { title: '가', sub: '나', photo: 'mood' }, places: [make.place({ photo: 'night' })] }), shots);
+  assert.match(a[0], /사진: 불 켜진 사무실/);
+  assert.match(a[2], /사진: 밤의 온실/);
+  assert.doesNotMatch(altTexts(make.issue())[0], /사진/);
+  const g = altTexts(make.issue({ kind: 'guide', places: undefined, why: { title: '가', body: ['나'], photo: 'mood' }, steps: [{ title: '다', body: ['라'], photo: 'night' }], wrap: { title: '끝', body: ['가'] } }), shots);
+  assert.match(g[1], /사진: 불 켜진 사무실/);
+  assert.match(g[2], /사진: 밤의 온실/);
+});

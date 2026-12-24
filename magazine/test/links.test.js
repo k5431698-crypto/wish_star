@@ -110,3 +110,25 @@ test('앞으로 올 공휴일 이름을 넣어 그날을 고르면 미리 알린
   assert.match(html, /"2027-02-08":"설 연휴"/);
   assert.ok(!html.includes('2027-01-01'), '지난 공휴일은 뺀다');
 });
+
+const shots = {
+  night: { file: 'night.jpg', by: '문화재청', licence: '공공누리 1유형', source: 'https://example.org/a', shows: '밤의 온실', kind: 'place', taken: '2013', light: '#B6DDFD', dark: '#0D1517' },
+  other: { file: 'other.jpg', by: '다라', licence: 'CC BY 4.0', source: 'https://example.org/other', shows: '다른 곳', kind: 'place', light: '#FFFFFF', dark: '#000000' },
+};
+const pictured = () => issue({ cover: { title: '천 원짜리\n밤 산책', sub: '나', photo: 'night' } });
+
+test('글마다 인스타그램에서 본 표지와 그 색을 붙인다', () => {
+  const html = links([pictured()], ['900-sample'], '2027-01-04', { list: shots, thumbs: { '900-sample': 'data:image/jpeg;base64,THUMB' } });
+  assert.match(html, /<summary><img src="data:image\/jpeg;base64,THUMB" alt=""/);
+  assert.match(html, /--light:#B6DDFD;--dark:#0D1517/);
+  const own = issue({ cover: { title: '가', sub: '나', photo: 'night', light: '#FFE3A0' } });
+  assert.match(links([own], ['900-sample'], '2027-01-04', { list: shots }), /--light:#FFE3A0;--dark:#0D1517/); // 손으로 고친 색이 먼저다
+  assert.doesNotMatch(links([pictured()], ['900-sample'], '2027-01-04'), /<summary><img/); // 조각이 없어도 열린다
+});
+
+test('실은 글에 쓴 사진만 출처와 이용 조건을 링크로 밝힌다', () => {
+  const html = links([pictured(), issue({ id: '901-b', cover: { title: '가', sub: '나', photo: 'other' } })], ['900-sample'], '2027-01-04', { list: shots });
+  assert.match(html, /<a href="https:\/\/example\.org\/a"[^>]*>사진 밤의 온실, 문화재청\(2013\), 공공누리 1유형<\/a>/);
+  assert.match(html, /<a href="https:\/\/www\.kogl\.or\.kr\/info\/license\.do"[^>]*>이용 조건<\/a>/);
+  assert.doesNotMatch(html, /example\.org\/other/);
+});
