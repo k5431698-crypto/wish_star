@@ -65,6 +65,16 @@ test('표지 글자 뒤가 밝으면 알려 주고, 어두운 쪽으로 옮기�
   assert.ok(!high.problems.some((x) => /잘 안 보여요/.test(x)), high.problems.join('\n'));
 });
 
+test('사진첩에 적어 둔 제목 자리가 그림에도 쓰인다', async () => {
+  const dir = await photos({ split: ['#0b0b10', '#ffffff'] });
+  const album = path.join(dir, 'photos.json');
+  const make = (id) => issue({ id, cover: cover('split') });
+  const [low] = await render([make('900-a')], temp(), dir);
+  fs.writeFileSync(album, JSON.stringify({ split: { ...JSON.parse(fs.readFileSync(album, 'utf8')).split, at: 'top' } }));
+  const [high] = await render([make('901-b')], temp(), dir);
+  assert.notStrictEqual(low.thumb, high.thumb);
+});
+
 // 카드 한 장을 브라우저에 띄우고 글자 크기를 맞춘 뒤 살펴본다
 async function open(t, html) {
   const { chromium } = require('playwright');

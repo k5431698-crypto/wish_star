@@ -15,7 +15,7 @@ function photosOf(issue, dir) {
   const lost = [];
   for (const { name } of used(issue)) {
     const p = find(name, dir);
-    if (p) out[name] = { src: `data:image/jpeg;base64,${base64(p.path)}`, light: p.light, dark: p.dark, focus: p.focus, kind: p.kind, credit: credit(p), label: label(p) };
+    if (p) out[name] = { src: `data:image/jpeg;base64,${base64(p.path)}`, light: p.light, dark: p.dark, focus: p.focus, at: p.at, kind: p.kind, credit: credit(p), label: label(p) };
     else lost.push(name);
   }
   return { photos: out, lost: [...new Set(lost)] };

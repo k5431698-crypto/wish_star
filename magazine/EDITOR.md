@@ -70,7 +70,7 @@
 | `category`, `date` | `next`가 알려 준 분야와 날짜를 그대로 씁니다 |
 | `expires` | 이 날이 지나면 쓸모없는 글. 가장 먼저 끝나는 장소의 날짜. 없으면 `null` |
 | `sponsor` | 광고일 때만 `{ "name": "업체 이름" }`. 사용자가 시킨 광고만 만듭니다 |
-| `cover` | `title`은 `\n`으로 두 줄, 한 줄에 여섯 글자 안쪽. `sub`도 두 줄. `photo`는 사진첩의 이름. `at`은 제목 자리로, 적지 않으면 사진 아래쪽, `"top"`은 위쪽, `"below"`는 사진 밑. `focus`는 사진에서 보일 자리(`"70% 50%"`) |
+| `cover` | `title`은 `\n`으로 두 줄, 한 줄에 여섯 글자 안쪽. `sub`도 두 줄. `photo`는 사진첩의 이름. `at`은 제목 자리로, `"bottom"`은 사진 아래쪽, `"top"`은 위쪽, `"below"`는 사진 밑. 적지 않으면 사진첩의 그 사진에 적힌 `at`을 따르고, 거기에도 없으면 아래쪽입니다. `focus`는 사진에서 보일 자리(`"70% 50%"`) |
 | `why` | `title` 두 줄, `body` 한두 문장 |
 | `places[]` | 한 편에 두세 곳. `name`, `short`(다섯 글자 안쪽), `icon`, `what`, `reason`, `price`, `hours`, `where`, `evenings`, `booking`, `caution`(없으면 뺌), `sources`, `photo`(그곳 사진이 있을 때만. 없으면 이름이 포스터처럼 커집니다) |
 | `evenings[]` | 여는 곳은 `{ "days": ["수"], "type": "open", "lastEntry": "20:30", "close": "21:00" }`. 입장 마감이 없으면 `null`. 시작 시각이 있으면 `{ "days": ["화"], "type": "show", "start": "20:00", "minutes": 110 }`. 못 가는 요일도 적으면 자동으로 걸러집니다 |

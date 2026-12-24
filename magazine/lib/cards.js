@@ -55,7 +55,8 @@ const foot = (issue, ...notes) => `<footer>${NAME}<p>${notes.filter(Boolean).map
 function front(issue, photos, { h, tall }) {
   const { cover } = issue;
   const photo = photos[cover.photo];
-  const kind = ['cover', photo && ['top', 'below'].includes(cover.at) && cover.at, !photo && 'bare', tall && 'tall'].filter(Boolean).join(' ');
+  const at = photo && (cover.at || photo.at); // 제목 자리. 글에 적은 것이 사진에 적어 둔 것보다 먼저다
+  const kind = ['cover', ['top', 'below'].includes(at) && at, !photo && 'bare', tall && 'tall'].filter(Boolean).join(' ');
   const art = photo ? `<figure class="photo">${image(photo, cover.focus)}</figure><i class="scrim"></i>` : '';
   const icons = photo ? [] : [...new Set((cover.icons || (issue.places || issue.steps || []).map((x) => x.icon)).filter(Boolean))].slice(0, 3);
   return shell(issue, photos, kind, `${art}<header>${NAME}<p>퇴근 후 3시간을<br>잘 쓰는 사람들</p></header>${adTag(issue)}

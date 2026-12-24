@@ -44,6 +44,14 @@ test('주인공이 사진 아래쪽에 있으면 제목을 사진 밑으로 내�
   assert.doesNotMatch(html(issue({ cover: { title: '가', sub: '나', at: 'below' } }), 0), / below/); // 사진이 없으면 자리도 없다
 });
 
+test('글에서 정하지 않으면 사진에 적어 둔 제목 자리를 따른다', () => {
+  const low = { night: { ...NIGHT, at: 'top' }, hall: HALL }; // 주인공이 아래쪽에 있는 사진
+  assert.match(html(shot(), 0, low), /class="card cover top"/);
+  assert.match(story(shot(), low), /class="card cover top tall"/);
+  assert.match(html(shot({ at: 'below' }), 0, low), /class="card cover below"/);
+  assert.match(html(shot({ at: 'bottom' }), 0, low), /class="card cover"/); // 다시 아래로 되돌릴 수도 있다
+});
+
 test('한 곳만 소개하면 예약 카드에 사진을 크게 싣는다', () => {
   assert.match(html(shot(), 3, photos), /<ul class="one">/);
   assert.doesNotMatch(html(issue({ places: [place({ photo: 'hall' }), place({ name: '다라 미술관' })] }), 4, photos), /class="one"/);
