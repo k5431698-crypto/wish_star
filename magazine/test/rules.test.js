@@ -15,6 +15,12 @@ for (const field of ['price', 'hours', 'where', 'reason']) {
   });
 }
 
+test('당분간 "AI"라는 글자를 독자에게 보이는 글에 쓰지 않는다', () => {
+  assert.match(errs(make.issue({ why: { title: '가', body: ['AI한테 물어보세요.'] } })), /"AI"/);
+  assert.match(errs(make.issue({ caption: { hook: '가', tags: ['AI활용법'] } })), /"AI"/);
+  assert.doesNotMatch(errs(make.issue({ why: { title: '가', body: ['챗GPT한테 물어보세요.'] } })), /"AI"/);
+});
+
 test('예약 방법이 없으면 막는다', () => {
   assert.match(errs(make.issue({ places: [make.place({ booking: { need: 'none', how: '', url: 'https://example.org' } })] })), /예약/);
 });

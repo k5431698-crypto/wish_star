@@ -73,7 +73,7 @@ function links(all, ids, today, { list = {}, thumbs = {} } = {}) {
 <head>
 <meta charset="utf-8">
 <title>일곱시반 링크 모음</title>
-<meta name="claude:search" content="퇴근 후 매거진 '일곱시반'의 링크 모음. 인스타그램에 올린 전시, 공연, 체험, 공간 글의 예약 페이지를 열고 AI 프롬프트를 복사한다. 날짜를 누르면 그날 저녁 7시에 나와도 갈 수 있는 곳만 남는다. 표지 사진이 붙은 프로필 링크 페이지.">
+<meta name="claude:search" content="퇴근 후 매거진 '일곱시반'의 링크 모음. 인스타그램에 올린 전시, 공연, 체험, 공간 글의 예약 페이지를 열고 붙여 넣을 질문을 복사한다. 날짜를 누르면 그날 저녁 7시에 나와도 갈 수 있는 곳만 남는다. 표지 사진이 붙은 프로필 링크 페이지.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/wanted-sans@1.0.3/fonts/webfonts/variable/split/WantedSansVariable.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@900&amp;display=swap">

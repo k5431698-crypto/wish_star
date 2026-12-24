@@ -89,6 +89,7 @@ test('표지, 추천 이유, 장소, 단계에 쓴 사진을 모두 찾는다', 
   const issue = { cover: { photo: 'a', layout: 'full' }, why: { photo: 'b' }, places: [{ name: '가나 미술관', photo: 'c' }, { name: '다라' }], steps: [{ title: '시간을\n적어요', photo: 'd' }] };
   assert.deepStrictEqual(used(issue), [{ name: 'a', where: 'cover', at: '표지' }, { name: 'b', where: 'why', at: '추천 이유' }, { name: 'c', where: 'place', at: '가나 미술관' }, { name: 'd', where: 'step', at: '시간을 적어요' }]);
   assert.deepStrictEqual(used({ cover: {} }), []);
+  assert.deepStrictEqual(used({ cover: {}, table: { photo: 't' }, booking: { photo: 'b' }, wrap: { photo: 'w' } }).map((u) => [u.name, u.at]), [['t', '표'], ['b', '예약 방법'], ['w', '마무리']]);
   assert.deepStrictEqual(used({ cover: { layout: 'sheet', photos: ['a', 'b'] } }).map((u) => [u.name, u.where]), [['a', 'page'], ['b', 'page']]);
   assert.deepStrictEqual(used({ cover: { layout: 'word', photo: 'a' } }), []);
 });

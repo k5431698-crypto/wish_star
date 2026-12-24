@@ -78,7 +78,8 @@ function used(issue) {
   const take = (where, x, at) => (x && x.photo ? [{ name: x.photo, where, at: at.replace(/\n/g, ' ') }] : []);
   const front = { full: () => take('cover', issue.cover, '표지'), page: () => take('page', issue.cover, '표지'), sheet: () => coverPhotos(issue).map((name) => ({ name, where: 'page', at: '표지' })), word: () => [] };
   return [...(front[layoutOf(issue.cover)] || front.page)(), ...take('why', issue.why, '추천 이유'),
-    ...(issue.places || []).flatMap((p) => take('place', p, p.name)), ...(issue.steps || []).flatMap((s) => take('step', s, s.title))];
+    ...(issue.places || []).flatMap((p) => take('place', p, p.name)), ...(issue.steps || []).flatMap((s) => take('step', s, s.title)),
+    ...take('table', issue.table, '표'), ...take('booking', issue.booking, '예약 방법'), ...take('wrap', issue.wrap, '마무리')];
 }
 
 // 글에 쓴 사진의 출처. 같은 사진은 한 번만
@@ -107,4 +108,4 @@ function accept(list, files, dir = PHOTOS) {
   return got;
 }
 
-module.exports = { PHOTOS, LAYOUTS, layoutOf, coverPhotos, album, save, find, problem, credit, label, credits, licence, used, digest, checkNames, accept };
+module.exports = { maker, PHOTOS, LAYOUTS, layoutOf, coverPhotos, album, save, find, problem, credit, label, credits, licence, used, digest, checkNames, accept };

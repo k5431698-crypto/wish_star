@@ -168,6 +168,7 @@ function check(issue, all = [], shots = null) {
     if (m) errors.push(`댓글·팔로우 유도 문구가 있어요: "${m[0]}"`);
   }
   for (const w of HYPE) if (text.includes(w)) errors.push(`부풀린 말이 있어요: "${w}"`);
+  if (/AI/.test(text)) errors.push('"AI"라는 글자를 아직 쓰지 않아요. 챗GPT처럼 이름으로 쓰거나 다른 말로 바꾸세요');
   for (const re of DULL) {
     const m = re.exec(text);
     if (m) errors.push(`흔한 문구가 있어요: "${m[0]}". 장면이나 숫자로 바꿔 쓰세요`);

@@ -37,7 +37,7 @@ test('카드마다 대체 텍스트를 하나씩 만든다', () => {
 test('누를 수 없는 주소와 복사할 수 없는 프롬프트는 프로필 링크로 안내한다', () => {
   assert.match(caption(make.issue()), /예약 페이지는 프로필 링크에서/);
   const steps = (prompt) => ({ kind: 'guide', places: undefined, steps: [{ title: '가', body: ['나'], prompt }], wrap: { title: '끝', body: ['가'] } });
-  assert.match(caption(make.issue(steps('저녁을 짜 줘.'))), /프롬프트는 프로필 링크에서/);
+  assert.match(caption(make.issue(steps('저녁을 짜 줘.'))), /붙여 넣을 글은 프로필 링크에서/);
   assert.doesNotMatch(caption(make.issue(steps())), /프로필 링크/);
 });
 
@@ -46,11 +46,11 @@ const shots = {
   mood: { file: 'mood.jpg', by: 'Adobe Stock', licence: 'Adobe Stock', source: 'https://example.org/c', shows: '불 켜진 사무실', kind: 'mood' },
 };
 
-test('캡션 끝에 쓴 사진의 출처를 한 번씩만 적는다', () => {
+test('캡션 끝에 쓴 사진의 출처를 한 줄에 한 번씩만 적는다', () => {
   const i = make.issue({ cover: { title: '가', sub: '나', photo: 'mood' }, places: [make.place({ photo: 'night' }), make.place({ name: '다라', photo: 'night' })] });
   const c = caption(i, shots);
-  assert.equal(c.split('사진 밤의 온실, 문화재청(2013), 공공누리 1유형').length, 2);
-  assert.match(c, /참고 사진 Adobe Stock/);
+  const credit = c.split('\n').filter((l) => l.startsWith('사진 '));
+  assert.deepStrictEqual(credit, ['사진 문화재청(2013), 공공누리 1유형 / 참고 사진 Adobe Stock']);
   assert.ok(c.indexOf('참고 사진') < c.indexOf('#퇴근후'));
   assert.doesNotMatch(caption(make.issue(), shots), /사진/);
 });

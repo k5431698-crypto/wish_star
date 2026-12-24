@@ -8,7 +8,7 @@ const CATEGORIES = {
   exhibit: { label: '전시·공연·팝업', share: 0.4 },
   hobby: { label: '취미·체험', share: 0.25 },
   space: { label: '공간·문화', share: 0.2 },
-  ai: { label: '생활·AI', share: 0.15 },
+  ai: { label: '생활', share: 0.15 },
   intro: { label: '소개', share: 0 },
 };
 

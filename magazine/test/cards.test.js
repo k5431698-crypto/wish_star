@@ -37,11 +37,12 @@ test('표지의 짜임은 글마다 고르고, 적지 않으면 사진이 있는
   assert.match(html(issue(), 0), /class="card cover word /);
 });
 
-test('어느 짜임이든 표지에는 이름, 제목, 한 줄 설명이 있고 사진을 쓰면 출처도 있다', () => {
+test('어느 짜임이든 표지에는 이름, 제목, 한 줄 설명이 있고 사진 출처 줄은 없다', () => {
   for (const layout of ['full', 'page', 'sheet', 'word']) {
     const cover = html(shot({ layout }), 0, photos);
     for (const s of ['일곱시반', '<span>천 원짜리</span><span>밤 산책</span>', '밤 9시까지 열어요']) assert.ok(cover.includes(s), `${layout} ${s}`);
-    if (layout !== 'word') assert.ok(/<img/.test(cover) && /class="credit"/.test(cover), layout);
+    if (layout !== 'word') assert.ok(/<img/.test(cover), layout);
+    assert.ok(!cover.includes('class="credit"') && !cover.includes(NIGHT.credit), layout);
   }
   assert.ok(!/<img/.test(html(shot({ layout: 'word' }), 0, photos)));
 });
@@ -63,7 +64,6 @@ test('사진 묶음 표지는 고른 사진을 쓰고, 고르지 않으면 장�
   assert.ok(html(two, 0, photos).indexOf(HALL.src) < html(two, 0, photos).indexOf(ROOM.src));
   two.cover.photos = ['night', 'hall'];
   assert.strictEqual(count(html(two, 0, photos)), 2);
-  for (const p of [NIGHT, HALL]) assert.ok(html(two, 0, photos).includes(p.credit.replace('사진 ', '')), '출처를 모두 적는다');
 });
 
 test('글자만 쓰는 표지에는 빈칸을 손글씨로 채운 문장을 넣을 수 있다', () => {
@@ -109,9 +109,10 @@ test('사진이 없는 장소는 이름을 포스터처럼 크게 쓴다', () =>
   assert.strictEqual((card.match(/<h2/g) || []).length, 1);
 });
 
-test('장소 카드에는 가격, 시간, 위치, 확인한 날, 사진 출처가 있다', () => {
+test('장소 카드에는 가격, 시간, 위치가 있고 출처와 확인일 줄은 없다', () => {
   const card = html(shot(), 2, photos).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  for (const s of ['무료', '입장 마감 20:00', '시청역 1번 출구', '12월 27일', '가나 미술관', 'HALL, 찍은 이']) assert.ok(card.includes(s), s);
+  for (const s of ['무료', '입장 마감 20:00', '시청역 1번 출구', '가나 미술관']) assert.ok(card.includes(s), s);
+  for (const s of ['확인', '12월 27일', 'HALL, 찍은 이']) assert.ok(!card.includes(s), s);
 });
 
 test('시간표는 7시에 나온 사람이 언제 무엇을 하는지 차례로 적는다', () => {
@@ -174,11 +175,11 @@ test('어디나 매일 열면 요일에 동그라미를 치지 않는다', () =>
   assert.doesNotMatch(html(three(daily), 1), /class="ring"|class="days"/);
 });
 
-test('추천 이유와 단계에도 사진을 넣을 수 있고 출처를 적는다', () => {
+test('추천 이유와 단계에도 사진을 넣을 수 있고 출처는 카드에 적지 않는다', () => {
   const g = guide({ why: { title: '가', body: ['나'], photo: 'night' }, steps: [{ title: '다', body: ['라'], icon: 'plan', photo: 'hall', focus: '20% 30%' }] });
   for (const [at, one] of [[1, NIGHT], [2, HALL]]) {
     const card = html(g, at, photos);
-    assert.ok(card.includes(one.src) && card.includes(one.label), `${at}번째 카드`);
+    assert.ok(card.includes(one.src) && !card.includes(one.label), `${at}번째 카드`);
   }
   assert.match(html(g, 2, photos), /object-position:20% 30%/);
   assert.doesNotMatch(html(g, 1), /<figure/); // 사진첩에 없으면 빈 칸도 없다
@@ -265,11 +266,27 @@ test('소개 글의 단계에는 시간표를 본보기로 넣을 수 있다', (
   assert.match(html(guide({ category: 'intro', steps: [step] }), 2), /class="times"/);
 });
 
-test('사진 출처의 라이선스 이름은 줄 끝에서 갈라지지 않는다', () => {
-  const i = shot({ photo: 'a' });
-  i.places[0].photo = 'a';
-  const all = cards(i, { ...photos, a: photo('a', { credit: '사진 가나(2013), CC BY 2.0', label: '사진 벽, 가나(2013), CC BY 2.0' }) });
-  for (const at of [0, 2]) assert.ok(all[at].html.includes('CC\u00a0BY\u00a02.0'), all[at].name);
+test('안쪽 카드의 맨 아래에는 이름만 남긴다. 확인일과 출처는 캡션이 맡는다', () => {
+  const places = issue({ places: [place({ photo: 'hall' })], table: { title: '회차', head: ['회차'], rows: [['1회']] } });
+  for (const i of [places, guide({ why: { title: '가', body: ['나'], photo: 'night' } })]) {
+    for (const card of cards(i, photos).slice(1)) {
+      assert.match(card.html, /<footer><b class="name">일곱시반<\/b><\/footer>/, card.name);
+      assert.doesNotMatch(card.html, /확인한 정보|확인, |찍은 이/, card.name);
+    }
+  }
+});
+
+test('표, 예약 방법, 마무리에도 사진을 넣을 수 있다', () => {
+  const table = { title: '회차', head: ['회차'], rows: [['1회']], photo: 'night' };
+  const places = issue({ table, booking: { photo: 'hall' } });
+  const names_ = names(places);
+  for (const [name, one] of [['table', NIGHT], ['booking', HALL]]) {
+    const card = cards(places, photos)[names_.findIndex((n) => n.endsWith(name))].html;
+    assert.ok(card.includes('<figure class="shot"') && card.includes(one.src), name);
+  }
+  const wrapped = cards(guide({ wrap: { title: '끝', body: ['끝.'], photo: 'room' } }), photos).at(-1).html;
+  assert.ok(wrapped.includes('<figure class="shot"') && wrapped.includes(ROOM.src));
+  assert.doesNotMatch(cards(issue({ table: { ...table, photo: undefined } }), photos).find((c) => c.name.endsWith('table')).html, /<figure/);
 });
 
 test('붙여 읽어야 하는 말은 줄이 바뀌어도 떨어지지 않는다', () => {
