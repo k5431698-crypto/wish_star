@@ -6,7 +6,6 @@ const { NEED, shortUrl } = require('./caption');
 const { layoutOf, coverPhotos } = require('./photos');
 const { esc, glue, lines, flow } = require('./text');
 const { ring, arrow, blanks } = require('./pen');
-const { SEVEN, HALF } = require('./mark');
 
 const W = 1080;
 const H = 1350;
@@ -32,7 +31,7 @@ const colours = (issue) => ({ light: inkOf(issue).fill, dark: BLACK });
 const sentences = (s) => String(s).split(/\n|(?<=[.?!])\s+/).map((x) => `<span class="say">${esc(glue(x))}</span>`).join(' '); // 문장마다 묶어 줄바꿈을 다듬는다
 const rows = (s) => Math.max(2, String(s).split('\n').length); // 제목이 차지해도 되는 줄 수
 // 카드 오른쪽 아래에 연하게 넣는 서명. 로고 모양과 계정 이름
-const SIGN = `<i class="at"><svg viewBox="280 270 694 730" aria-hidden="true"><path d="${SEVEN}"/><path d="${HALF}"/></svg>@pm_730_seoul</i>`;
+const SIGN = '<i class="at">@pm_730_seoul</i>';
 const adTag = (issue) => (issue.sponsor ? `<b class="ad">광고<i>${esc(issue.sponsor.name)}</i></b>` : '');
 const image = (photo, focus) => `<img src="${photo.src}" alt="" style="object-position:${esc(focus || photo.focus || '50% 50%')}">`;
 const figure = (photo, focus, name = 'photo') => `<figure class="${name}">${image(photo, focus)}</figure>`;
@@ -88,7 +87,7 @@ function front(issue, photos, { h, tall }) {
   const size = (cover.size || 100) / 100; // 제목이 사진의 주인공을 가리면 줄인다
   const title = side ? `<h1 class="down"${cover.size ? ` style="height:${Math.round(H * size)}px"` : ''}>${lines(cover.title)}</h1>` : poster('h1', cover.title, Math.round(width * size), cover.form ? 620 : room, cover.fade, cover.key);
   return shell(issue, kind, `${shots.map((s, i) => figure(s, (cover.focuses || [])[i] || (i === 0 && cover.focus), `photo p${i + 1}`)).join('')}
-    <div class="words">${issue.sponsor ? `<header>${adTag(issue)}</header>` : ''}${title}${cover.form ? `<div class="form">${blanks(cover.form)}</div>` : ''}<p class="sub"><span>${lines(cover.sub)}</span>${cover.next && !tall ? teaser(issue) : ''}</p></div>`, { h });
+    <div class="words"${cover.dim ? ` style="--dim:${cover.dim / 100}"` : ''}>${issue.sponsor ? `<header>${adTag(issue)}</header>` : ''}${title}${cover.form ? `<div class="form">${blanks(cover.form)}</div>` : ''}<p class="sub"><span>${lines(cover.sub)}</span>${cover.next && !tall ? teaser(issue) : ''}</p></div>`, { h });
 }
 
 const cover = (issue, photos) => front(issue, photos, { h: H });

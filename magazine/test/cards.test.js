@@ -249,7 +249,7 @@ test('광고는 모든 카드와 스토리에 광고라고 적는다', () => {
 test('일곱시반 글자는 카드에 넣지 않고, 로고와 계정 이름만 작은 서명으로 남긴다', () => {
   for (const c of [...cards(shot(), photos), ...cards(guide())]) {
     assert.doesNotMatch(c.html, /class="name"/, c.name);
-    assert.match(c.html, /<i class="at"><svg[^>]*>.*?<\/svg>@pm_730_seoul<\/i>/, c.name);
+    assert.match(c.html, /<i class="at">@pm_730_seoul<\/i>/, c.name);
   }
 });
 
@@ -268,7 +268,7 @@ test('안쪽 카드의 맨 아래에는 서명만 남긴다. 확인일과 출처
   const places = issue({ places: [place({ photo: 'hall' })], table: { title: '회차', head: ['회차'], rows: [['1회']] } });
   for (const i of [places, guide({ why: { title: '가', body: ['나'], photo: 'night' } })]) {
     for (const card of cards(i, photos).slice(1)) {
-      assert.match(card.html, /<footer><i class="at"><svg[^>]*>.*?<\/svg>@pm_730_seoul<\/i><\/footer>/, card.name);
+      assert.match(card.html, /<footer><i class="at">@pm_730_seoul<\/i><\/footer>/, card.name);
       assert.doesNotMatch(card.html, /확인한 정보|확인, |찍은 이/, card.name);
     }
   }
@@ -355,4 +355,9 @@ test('글자를 얹어도 되는 사진은 안쪽 카드에서도 화면을 꽉 
   assert.match(html(i, 2, free), /class="card place bleed"/);
   assert.match(html(i, 1, photos), /class="card why framed"/);
   assert.match(html(i, 2, photos), /class="card place framed"/);
+});
+
+test('밝은 사진은 cover.dim만큼 어둡게 깔 수 있다', () => {
+  assert.match(cards(shot({ dim: 30 }), photos)[0].html, /--dim:0\.3/);
+  assert.doesNotMatch(cards(shot(), photos)[0].html, /--dim/);
 });

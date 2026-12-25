@@ -178,12 +178,16 @@ dd b { font-weight: 800; }
 .pick { margin-top: auto; padding-top: 28px; border-top: 4px solid var(--black); font-size: 60px; line-height: 1.25; }
 .share { margin: 28px 0 14px; font-size: 38px; font-weight: 800; line-height: 1.4; letter-spacing: -.02em; }
 
-/* 계정 이름. 밝은 바탕에서도 사진 위에서도 연하게 읽히도록 바탕색을 뒤집어 쓴다 */
-.at { font-style: normal; font-weight: 700; font-size: 30px; line-height: 1; letter-spacing: -.01em; display: inline-flex; align-items: center; gap: 12px; color: #fff; mix-blend-mode: difference; opacity: .45; }
+/* 계정 이름. 바탕의 글자색을 연하게 쓰고, 사진 위에서는 흰 글자로 조금 진하게 쓴다 */
+.at { font-style: normal; font-weight: 700; font-size: 30px; line-height: 1; letter-spacing: -.01em; opacity: .28; }
 .card { position: relative; }
-.at svg { height: 32px; fill: currentColor; }
 .card > .at { position: absolute; right: 44px; bottom: 30px; z-index: 5; }
 .card.tall > .at { right: 52px; bottom: 90px; }
+.full > .at, .bleed .at { color: #fff; opacity: .42; text-shadow: 0 0 8px rgb(0 0 0 / .4); }
+.bleed .times + footer .at { color: #111; opacity: .28; text-shadow: none; }
+/* 밝은 사진을 표지에 쓸 때 cover.dim만큼 사진만 고르게 어둡게 한다 */
+.full .words::before { content: ''; position: absolute; inset: 0; background: rgb(10 12 30 / var(--dim, 0)); box-shadow: 0 0 0 2000px rgb(10 12 30 / var(--dim, 0)); z-index: -1; }
+.full .words { z-index: 0; }
 
 /* 사진이 화면을 꽉 채우는 안쪽 카드. 사진 전체를 고르게 어둡게 해서 흰 글자가 읽히게 한다 */
 .bleed { --black: #fff; --pen: var(--ink) !important; background: #0c0c0d; color: #fff; }
