@@ -209,9 +209,15 @@ function wrap(issue, photos) {
 
 const scene = (issue, name, photo, focus, inner, size) => shell(issue, `spot ${name}`, `${photo ? figure(photo, focus) : ''}<div class="telling">${adTag(issue)}${inner}</div>`, size);
 
+// 값이나 시간처럼 한눈에 꽂혀야 하는 줄(cover.key)은 잉크 색으로 훨씬 크게 쓴다
+function bigTitle(c) {
+  if (!c.key) return `<h1 class="fit" data-min="100" data-lines="${rows(c.title)}">${lines(c.title)}</h1>`;
+  return `<h1 class="keyed">${String(c.title).split('\n').map((l) => (l === c.key ? `<b class="key">${esc(l)}</b>` : `<span>${esc(l)}</span>`)).join('')}</h1>`;
+}
+
 function opening(issue, photos, { h = H, tall } = {}) {
   const c = issue.cover;
-  return scene(issue, tall ? 'opening tall' : 'opening', photos[c.photo], (tall && c.tallFocus) || c.focus, `<h1 class="fit" data-min="100" data-lines="${rows(c.title)}">${lines(c.title)}</h1><p class="sub">${lines(c.sub)}</p>`, { h });
+  return scene(issue, tall ? 'opening tall' : 'opening', photos[c.photo], (tall && c.tallFocus) || c.focus, `${bigTitle(c)}<p class="sub">${lines(c.sub)}</p>`, { h });
 }
 
 const sceneCard = (issue, photos, s) => scene(issue, 'scene', photos[s.photo], s.focus, `${heading(s.title)}${paragraphs(s.body || [])}`);
@@ -221,7 +227,7 @@ function visit(issue, photos) {
   const v = issue.visit;
   const p = issue.places[0];
   const of = (f) => (p.card && p.card[f]) || p[f];
-  return scene(issue, 'visit', photos[v.photo], v.focus, `${heading(v.title)}<dl>${['price', 'hours', 'where'].map((f) => `<dd>${lines(of(f))}</dd>`).join('')}</dl>${memo(issue)}${issue.share ? shareLine(issue) : ''}`);
+  return scene(issue, 'visit', photos[v.photo], v.focus, `${heading(v.title)}${v.key ? `<p class="sum"><b class="key">${esc(v.key)}</b><span>${lines(of('price'))}</span></p>` : ''}<dl>${(v.key ? ['hours', 'where'] : ['price', 'hours', 'where']).map((f) => `<dd>${lines(of(f))}</dd>`).join('')}</dl>${memo(issue)}${issue.share ? shareLine(issue) : ''}`);
 }
 
 function spotCards(issue, photos) {

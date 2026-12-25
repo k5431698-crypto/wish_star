@@ -19,7 +19,7 @@ function caption(issue, shots = {}) {
   // 핵심만 적는다. 주소는 눌리지 않고 글은 복사되지 않아서 링크 모음(lib/links.js)으로 안내한다
   (issue.places || []).forEach((p, i) => {
     const { need, how } = p.booking;
-    out.push(`${issue.kind === 'spot' ? '' : `${i + 1}. `}${p.name}, ${p.what}`, (p.card && p.card.price) || p.price, p.hours, p.where, ...(need === 'none' ? [] : [`${NEED[need]}. ${how}`]), ...(p.caution ? [first(p.caution)] : []), '');
+    out.push(`${issue.kind === 'spot' ? '' : `${i + 1}. `}${p.name}, ${p.what}`, (issue.kind !== 'spot' && p.card && p.card.price) || p.price, p.hours, p.where, ...(need === 'none' ? [] : [`${NEED[need]}. ${how}`]), ...(p.caution ? [first(p.caution)] : []), '');
   });
   for (const s of issue.steps || []) if (s.prompt) out.push(`[${s.title}]`, s.prompt, '');
 

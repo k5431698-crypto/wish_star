@@ -69,3 +69,20 @@ test('캡션은 번호 없이 한 곳만 적고, 대체 글은 카드 수와 같
   assert.equal(alts.length, 4);
   assert.doesNotMatch(alts.join(), /7시/);
 });
+
+test('짧게 적은 card.price가 있어도 캡션에는 값이 다 나온다', () => {
+  const i = clone(base);
+  i.places[0].card = { price: '예약 없이' };
+  assert.match(caption(i, album), /^무료/m);
+});
+
+test('값이나 시간을 표지와 마지막 장에서 크게 보여 줄 수 있다', () => {
+  const i = clone(base);
+  i.cover = { ...i.cover, title: '멍 때리는\n방\n0원', key: '0원' };
+  i.visit.key = '0원';
+  const list = cards(i, seen).map((c) => c.html);
+  assert.match(list[0], /<b class="key">0원<\/b>/);
+  assert.match(list.at(-1), /<b class="key">0원<\/b>/);
+  assert.equal(list.slice(1, -1).join('').includes('class="key"'), false);
+  assert.deepEqual(check(i, [i], album).errors, []);
+});
