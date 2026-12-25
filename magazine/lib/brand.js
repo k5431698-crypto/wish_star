@@ -34,4 +34,4 @@ async function brand(dir) {
   return pictures.map(([n]) => `${n}.jpg`);
 }
 
-module.exports = { brand };
+module.exports = { brand, MARK };

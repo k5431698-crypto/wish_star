@@ -123,7 +123,7 @@ test('글마다 인스타그램에서 본 표지와 그 색을 붙인다', () =>
   assert.match(html, /--light:#FF8FBF"/);
   assert.match(links([issue({ ink: '하늘' })], ['900-sample'], '2027-01-04', { list: shots }), /--light:#7CC8FF"/);
   assert.doesNotMatch(links([pictured()], ['900-sample'], '2027-01-04'), /<summary><img/); // 조각이 없어도 열린다
-  assert.doesNotMatch(html, /<svg/); // 그림 칸을 세우지 않는다. 글로 충분하다
+  assert.doesNotMatch(html, /<summary>(?:(?!<\/summary>).)*<svg/s); // 글 줄에는 그림 칸을 세우지 않는다. 글로 충분하다
 });
 
 test('실은 글에 쓴 사진만 출처와 이용 조건을 링크로 밝힌다', () => {
@@ -140,4 +140,14 @@ test('광고 글은 날짜가 지난 뒤에도 맨 위에 색을 칠해 둔다',
   const tags = [...html.matchAll(/<details id="(92\d)-[a-z]+" class="([^"]*)"/g)];
   assert.deepStrictEqual(tags.map((m) => [m[1], m[2]]), [['920', 'post paid'], ['921', 'post']]);
   assert.match(html, /\.post\.paid\{/);
+});
+
+test('맨 위에는 로고와 소개가 있고, 협찬 문의 단추는 주소를 정했을 때만 나온다', () => {
+  const page = (inquiry) => links([issue()], ['900-sample'], '2027-01-04', { inquiry });
+  const off = page();
+  assert.match(off, /<svg[^>]*class="mark"/);
+  assert.match(off, /퇴근 이후의 시간을 큐레이션합니다/);
+  assert.doesNotMatch(off, /협찬·광고 문의/);
+  assert.match(page('https://forms.gle/abc'), /<a class="ask-us" href="https:\/\/forms\.gle\/abc"[^>]*>협찬·광고 문의<\/a>/);
+  assert.doesNotMatch(page('javascript:alert(1)'), /협찬·광고 문의/);
 });

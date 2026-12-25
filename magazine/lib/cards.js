@@ -31,6 +31,8 @@ const colours = (issue) => ({ light: inkOf(issue).fill, dark: BLACK });
 const sentences = (s) => String(s).split(/\n|(?<=[.?!])\s+/).map((x) => `<span class="say">${esc(glue(x))}</span>`).join(' '); // 문장마다 묶어 줄바꿈을 다듬는다
 const rows = (s) => Math.max(2, String(s).split('\n').length); // 제목이 차지해도 되는 줄 수
 const NAME = '<b class="name">일곱시반</b>';
+// 카드 오른쪽 아래에 연하게 넣는 계정 이름
+const HANDLE = '<i class="at">@pm_730_seoul</i>';
 const adTag = (issue) => (issue.sponsor ? `<b class="ad">광고<i>${esc(issue.sponsor.name)}</i></b>` : '');
 const image = (photo, focus) => `<img src="${photo.src}" alt="" style="object-position:${esc(focus || photo.focus || '50% 50%')}">`;
 const figure = (photo, focus, name = 'photo') => `<figure class="${name}">${image(photo, focus)}</figure>`;
@@ -39,11 +41,11 @@ const memo = (issue) => (issue.memo ? `<p class="memo">${flow(issue.memo)}</p>` 
 
 function shell(issue, kind, inner, { h = H } = {}) {
   const { fill, pen } = inkOf(issue);
-  return `<section class="card ${kind}" style="--ink:${fill};--pen:${pen};height:${h}px">${inner}</section>`;
+  return `<section class="card ${kind}" style="--ink:${fill};--pen:${pen};height:${h}px">${inner}${inner.includes(HANDLE) ? '' : HANDLE}</section>`;
 }
 
 // 안쪽 카드의 맨 아래에는 이름만 둔다. 확인일, 출처, 사진 찍은 사람은 캡션과 링크 모음에 적는다
-const foot = () => `<footer>${NAME}</footer>`;
+const foot = () => `<footer>${NAME}${HANDLE}</footer>`;
 // 사진 칸. 사진첩에 없으면 빈 칸도 만들지 않는다
 const picture = (photos, spot) => { const photo = spot && photos[spot.photo]; return photo ? figure(photo, spot.focus, 'shot') : ''; };
 

@@ -6,9 +6,13 @@ const clock = require('./clock');
 const { CATEGORIES, HOLIDAYS } = require('./plan');
 const { colours, esc, glue } = require('./cards');
 const { credits, licence } = require('./photos');
+const { MARK } = require('./brand');
 
 const POST_AT = '17:40:00+09:00';
 const UNFOLDED = 3; // 펼쳐 두는 새 글 수
+// 협찬·광고 문의를 받는 설문지 주소. 비워 두면 단추가 안 보인다. 회사 확인을 받은 뒤에 사용자가 정한다
+const INQUIRY = '';
+const LOGO = MARK.replace('width="1080" height="1080"', 'class="mark" width="88" height="88" aria-hidden="true"').replace(' style="display:block"', '');
 const ASSETS = path.join(__dirname, '..', 'assets');
 const flat = (s) => String(s || '').replace(/\n/g, ' ');
 // 시간과 가격은 쉼표에서만 줄이 바뀌게 묶는다
@@ -60,7 +64,8 @@ function sources(live, list) {
 }
 
 // list는 사진첩, thumbs는 글마다 작은 표지 그림
-function links(all, ids, today, { list = {}, thumbs = {} } = {}) {
+function links(all, ids, today, { list = {}, thumbs = {}, inquiry = INQUIRY } = {}) {
+  const askUs = /^https:\/\//.test(inquiry) ? `<a class="ask-us" href="${esc(inquiry)}" target="_blank" rel="noopener">협찬·광고 문의</a>` : '';
   const live = all
     .filter((i) => ids.includes(i.id) && !(i.expires && i.expires < today))
     .filter((i) => (i.places || []).some((p) => !p.until || p.until >= today) || (i.steps || []).some((s) => s.prompt))
@@ -76,14 +81,17 @@ function links(all, ids, today, { list = {}, thumbs = {} } = {}) {
 <meta name="claude:search" content="저녁 매거진 '일곱시반'의 링크 모음. 인스타그램에 올린 전시, 공연, 체험, 공간 글의 예약 페이지를 열고 붙여 넣을 질문을 복사한다. 날짜를 누르면 그날 저녁 7시에 나와도 갈 수 있는 곳만 남는다. 표지 사진이 붙은 프로필 링크 페이지.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/wanted-sans@1.0.3/fonts/webfonts/variable/split/WantedSansVariable.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@900&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@900&amp;family=Nanum+Myeongjo:wght@700;800&amp;display=swap">
 <style>
 ${css}</style>
 </head>
 <body>
 <header class="top">
+${LOGO}
 <h1>일곱시반</h1>
-<p>저녁 7시에 출발해도 갈 수 있는 곳만 모아요. 날짜를 누르면 그날 저녁에 여는 곳이 남아요.</p>
+<p>퇴근 이후의 시간을 큐레이션합니다</p>
+<p class="how">날짜를 누르면 그날 저녁 7시에 출발해도 갈 수 있는 곳이 남아요.</p>
+${askUs}
 <div id="days" role="group" aria-label="갈 날짜 고르기"></div>
 </header>
 <main>

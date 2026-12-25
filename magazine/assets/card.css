@@ -178,3 +178,9 @@ dd b { font-weight: 800; }
 .url { font-size: calc(30px * var(--k)); line-height: 1.5; letter-spacing: 0; word-break: break-all; }
 .pick { margin-top: auto; padding-top: 28px; border-top: 4px solid var(--black); font-size: 60px; line-height: 1.25; }
 .share { margin: 28px 0 14px; font-size: 38px; font-weight: 800; line-height: 1.4; letter-spacing: -.02em; }
+
+/* 계정 이름. 밝은 바탕에서도 사진 위에서도 연하게 읽히도록 바탕색을 뒤집어 쓴다 */
+.at { font-style: normal; font-weight: 700; font-size: 30px; line-height: 1; letter-spacing: -.01em; color: #fff; mix-blend-mode: difference; opacity: .45; }
+.card { position: relative; }
+.card > .at { position: absolute; right: 22px; bottom: 9px; z-index: 5; }
+.card.tall > .at { right: 52px; bottom: 90px; }

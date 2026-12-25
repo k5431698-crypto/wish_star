@@ -265,7 +265,7 @@ test('안쪽 카드의 맨 아래에는 이름만 남긴다. 확인일과 출처
   const places = issue({ places: [place({ photo: 'hall' })], table: { title: '회차', head: ['회차'], rows: [['1회']] } });
   for (const i of [places, guide({ why: { title: '가', body: ['나'], photo: 'night' } })]) {
     for (const card of cards(i, photos).slice(1)) {
-      assert.match(card.html, /<footer><b class="name">일곱시반<\/b><\/footer>/, card.name);
+      assert.match(card.html, /<footer><b class="name">일곱시반<\/b><i class="at">@pm_730_seoul<\/i><\/footer>/, card.name);
       assert.doesNotMatch(card.html, /확인한 정보|확인, |찍은 이/, card.name);
     }
   }
@@ -337,4 +337,10 @@ test('표지에 둘째 장이 답할 물음이 있으면 손으로 그린 화살
   assert.match(next, /<i>늦을까\?<svg class="arrow"/); // 화살표는 마지막 낱말에 붙어 다닌다
   assert.ok(!story(i).includes('class="next"'));
   assert.ok(!html(issue(), 0).includes('class="next"'));
+});
+
+test('모든 장과 스토리에 계정 이름을 한 번만 연하게 넣는다', () => {
+  for (const c of [...cards(shot(), photos), ...cards(guide()), { name: 'story', html: story(shot(), photos) }]) {
+    assert.strictEqual(c.html.split('@pm_730_seoul').length - 1, 1, c.name);
+  }
 });
