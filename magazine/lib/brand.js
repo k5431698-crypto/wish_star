@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { colours } = require('./cards');
 const { css, ready } = require('./render');
+const { MARK } = require('./mark');
 
 const HIGHLIGHTS = { intro: '소개', exhibit: '전시', hobby: '체험', space: '공간', ai: '생활' };
 
@@ -10,7 +11,6 @@ const HIGHLIGHTS = { intro: '소개', exhibit: '전시', hobby: '체험', space:
 const box = (h, ground, words, width) => `<div style="width:1080px;height:${h}px;display:grid;place-content:center;background:${ground};color:#111"><h1 class="wide" style="line-height:1">${words.map((w) => `<span data-w="${width}">${w}</span>`).join('')}</h1></div>`;
 
 // 프로필 사진: 밤 색 바탕의 7과 반원. 사용자가 보낸 그림을 따라 그린 것이다
-const MARK = '<svg width="1080" height="1080" viewBox="0 0 1254 1254" style="display:block"><rect width="1254" height="1254" fill="#1b2440"/><path fill="#fff4da" d="M290 278H910V398L533 992H288L627 459H290Z"/><path fill="#ffd91a" d="M571 992L850 549.5A238 238 0 0 1 966 754A238 238 0 0 1 728 992Z"/></svg>';
 
 async function brand(dir) {
   const { chromium } = require('playwright');
@@ -34,4 +34,4 @@ async function brand(dir) {
   return pictures.map(([n]) => `${n}.jpg`);
 }
 
-module.exports = { brand, MARK };
+module.exports = { brand };

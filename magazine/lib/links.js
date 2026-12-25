@@ -6,7 +6,7 @@ const clock = require('./clock');
 const { CATEGORIES, HOLIDAYS } = require('./plan');
 const { colours, esc, glue } = require('./cards');
 const { credits, licence } = require('./photos');
-const { MARK } = require('./brand');
+const { MARK } = require('./mark');
 
 const POST_AT = '17:40:00+09:00';
 const UNFOLDED = 3; // 펼쳐 두는 새 글 수

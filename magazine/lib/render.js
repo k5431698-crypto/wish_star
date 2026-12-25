@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { cards, story, W, STORY_H } = require('./cards');
-const { PHOTOS, find, credit, label, used, layoutOf } = require('./photos');
+const { PHOTOS, find, credit, label, used, layoutOf, licence } = require('./photos');
 
 const ASSETS = path.join(__dirname, '..', 'assets');
 const base64 = (file) => fs.readFileSync(file).toString('base64');
@@ -15,7 +15,7 @@ function photosOf(issue, dir) {
   const lost = [];
   for (const { name } of used(issue)) {
     const p = find(name, dir);
-    if (p) out[name] = { src: `data:image/jpeg;base64,${base64(p.path)}`, focus: p.focus, at: p.at, kind: p.kind, credit: credit(p), label: label(p) };
+    if (p) out[name] = { src: `data:image/jpeg;base64,${base64(p.path)}`, focus: p.focus, at: p.at, kind: p.kind, over: !!(licence(p.licence) || {}).cover, credit: credit(p), label: label(p) };
     else lost.push(name);
   }
   return { photos: out, lost: [...new Set(lost)] };

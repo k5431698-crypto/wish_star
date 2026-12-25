@@ -4,13 +4,12 @@
 @font-face { font-family: 'Nanum Myeongjo'; src: url(NanumMyeongjo-ExtraBold.woff2) format('woff2'); font-weight: 800; }
 @font-face { font-family: 'Nanum Pen'; src: url(NanumPen.woff2) format('woff2'); font-weight: 400; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { width: 1080px; background: #fff; }
-.card { --k: 1; --black: #111; position: relative; width: 1080px; overflow: hidden; display: flex; flex-direction: column; background: #fff; color: var(--black); font-family: 'Wanted Sans', sans-serif; font-weight: 500; letter-spacing: -.025em; line-height: 1.5; word-break: keep-all; overflow-wrap: break-word; }
-h1, h2, h3, .name, .times b, .big, .pick { font-family: 'Gothic A1', 'Wanted Sans', sans-serif; font-weight: 900; letter-spacing: -.045em; line-height: 1.07; }
+body { width: 1080px; background: #fff4da; }
+.card { --k: 1; --black: #111; --paper: #fff4da; position: relative; width: 1080px; overflow: hidden; display: flex; flex-direction: column; background: var(--paper); color: var(--black); font-family: 'Wanted Sans', sans-serif; font-weight: 500; letter-spacing: -.025em; line-height: 1.5; word-break: keep-all; overflow-wrap: break-word; }
+h1, h2, h3, .times b, .big, .pick { font-family: 'Gothic A1', 'Wanted Sans', sans-serif; font-weight: 900; letter-spacing: -.045em; line-height: 1.07; }
 i { font-style: normal; }
 b { font-weight: 800; }
 figure img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.name { font-size: 40px; line-height: 1; letter-spacing: -.03em; }
 .ad { width: fit-content; padding: 8px 18px; background: var(--black); color: #fff; font-size: 34px; font-weight: 900; line-height: 1.3; }
 .ad i { margin-left: 14px; font-weight: 600; font-size: 32px; }
 
@@ -78,6 +77,7 @@ figure img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .page.at-top { grid-template: 'head head' auto 'title title' auto 'photo photo' 1fr 'sub .' auto / 1fr auto; }
 .page.at-top header { margin: 44px 44px 0; }
 .page.at-top h1 { margin: 24px 44px 40px; }
+.page.at-top .words > h1:first-child { margin-top: 48px; }
 .page.at-top .sub { margin: 30px 0 40px 44px; }
 .page.side { grid-template-rows: 1fr; }
 .page.at-right { grid-template-areas: 'photo words'; grid-template-columns: 1fr 470px; }
@@ -122,8 +122,7 @@ h2 { font-size: 108px; margin-left: -.03em; overflow-wrap: normal; }
 .framed .body { flex: none; height: 740px; }
 .shot { flex: 1; min-height: 0; }
 .lead { display: grid; gap: calc(20px * var(--k)); margin-top: calc(36px * var(--k)); max-width: 940px; font-size: calc(40px * var(--k)); line-height: 1.6; }
-footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; padding: 0 52px 34px; font-size: 24px; line-height: 1.4; letter-spacing: -.01em; }
-footer .name { flex: none; font-size: 32px; }
+footer { display: flex; align-items: flex-end; justify-content: flex-end; gap: 40px; padding: 0 52px 34px; font-size: 24px; line-height: 1.4; letter-spacing: -.01em; }
 footer p { text-align: right; }
 footer p span { display: block; }
 .shot + footer { padding-top: 24px; }
@@ -161,7 +160,7 @@ dd b { font-weight: 800; }
 
 .form-card, .booking, .wrap { background: var(--ink); }
 .form-card .body { flex: none; height: 490px; }
-.paper { flex: 1; min-height: 0; margin: 0 0 30px 52px; padding: 40px 44px; background: #fff; font-size: calc(42px * var(--k)); font-weight: 600; line-height: 1.86; }
+.paper { flex: 1; min-height: 0; margin: 0 0 30px 52px; padding: 40px 44px; background: var(--paper); font-size: calc(42px * var(--k)); font-weight: 600; line-height: 1.86; }
 .paper span { display: block; }
 
 .rows { width: calc(100% + 104px); margin: 32px -52px 0; border-collapse: collapse; font-size: 36px; font-weight: 600; }
@@ -180,7 +179,22 @@ dd b { font-weight: 800; }
 .share { margin: 28px 0 14px; font-size: 38px; font-weight: 800; line-height: 1.4; letter-spacing: -.02em; }
 
 /* 계정 이름. 밝은 바탕에서도 사진 위에서도 연하게 읽히도록 바탕색을 뒤집어 쓴다 */
-.at { font-style: normal; font-weight: 700; font-size: 30px; line-height: 1; letter-spacing: -.01em; color: #fff; mix-blend-mode: difference; opacity: .45; }
+.at { font-style: normal; font-weight: 700; font-size: 30px; line-height: 1; letter-spacing: -.01em; display: inline-flex; align-items: center; gap: 12px; color: #fff; mix-blend-mode: difference; opacity: .45; }
 .card { position: relative; }
-.card > .at { position: absolute; right: 22px; bottom: 9px; z-index: 5; }
+.at svg { height: 32px; fill: currentColor; }
+.card > .at { position: absolute; right: 44px; bottom: 30px; z-index: 5; }
 .card.tall > .at { right: 52px; bottom: 90px; }
+
+/* 사진이 화면을 꽉 채우는 안쪽 카드. 사진 전체를 고르게 어둡게 해서 흰 글자가 읽히게 한다 */
+.bleed { --black: #fff; --pen: var(--ink) !important; background: #0c0c0d; color: #fff; }
+.bleed .shot { position: absolute; inset: 0; }
+.bleed .shot::after { content: ''; position: absolute; inset: 0; background: rgb(10 12 22 / .54); }
+.bleed :is(.lead, .reason, .booking li p, li p) { font-weight: 600; }
+.bleed > :is(.body, .times, footer) { position: relative; z-index: 1; }
+.bleed .body { flex: 1; height: auto; }
+.bleed .times, .bleed .times + footer { color: #111; }
+.bleed :is(dt, .days .no, .rows th) { color: rgb(255 255 255 / .72); }
+.bleed .rows .mark { color: #111; }
+/* 표지 아래쪽 글이 서명과 겹치지 않게 서명 자리를 비운다 */
+.full:not(.tall) { padding-bottom: 88px; }
+.page.side:not(.tall) .words { padding-bottom: 96px; }

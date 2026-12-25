@@ -37,10 +37,10 @@ test('표지의 짜임은 글마다 고르고, 적지 않으면 사진이 있는
   assert.match(html(issue(), 0), /class="card cover word /);
 });
 
-test('어느 짜임이든 표지에는 이름, 제목, 한 줄 설명이 있고 사진 출처 줄은 없다', () => {
+test('어느 짜임이든 표지에는 서명, 제목, 한 줄 설명이 있고 사진 출처 줄은 없다', () => {
   for (const layout of ['full', 'page', 'sheet', 'word']) {
     const cover = html(shot({ layout }), 0, photos);
-    for (const s of ['일곱시반', '<span>천 원짜리</span><span>밤 산책</span>', '밤 9시까지 열어요']) assert.ok(cover.includes(s), `${layout} ${s}`);
+    for (const s of ['@pm_730_seoul', '<span>천 원짜리</span><span>밤 산책</span>', '밤 9시까지 열어요']) assert.ok(cover.includes(s), `${layout} ${s}`);
     if (layout !== 'word') assert.ok(/<img/.test(cover), layout);
     assert.ok(!cover.includes('class="credit"') && !cover.includes(NIGHT.credit), layout);
   }
@@ -246,8 +246,11 @@ test('광고는 모든 카드와 스토리에 광고라고 적는다', () => {
   for (const c of cards(issue())) assert.doesNotMatch(c.html, /class="ad"/, c.name);
 });
 
-test('한 장만 퍼져도 어디 것인지 알 수 있게 모든 카드에 이름을 적는다', () => {
-  for (const c of [...cards(shot(), photos), ...cards(guide())]) assert.match(c.html, /class="name"[^>]*>일곱시반/, c.name);
+test('일곱시반 글자는 카드에 넣지 않고, 로고와 계정 이름만 작은 서명으로 남긴다', () => {
+  for (const c of [...cards(shot(), photos), ...cards(guide())]) {
+    assert.doesNotMatch(c.html, /class="name"/, c.name);
+    assert.match(c.html, /<i class="at"><svg[^>]*>.*?<\/svg>@pm_730_seoul<\/i>/, c.name);
+  }
 });
 
 test('글에 든 꺾쇠는 태그가 되지 않는다', () => {
@@ -261,11 +264,11 @@ test('소개 글의 단계에는 시간표를 본보기로 넣을 수 있다', (
   assert.match(html(guide({ category: 'intro', steps: [step] }), 2), /class="times"/);
 });
 
-test('안쪽 카드의 맨 아래에는 이름만 남긴다. 확인일과 출처는 캡션이 맡는다', () => {
+test('안쪽 카드의 맨 아래에는 서명만 남긴다. 확인일과 출처는 캡션이 맡는다', () => {
   const places = issue({ places: [place({ photo: 'hall' })], table: { title: '회차', head: ['회차'], rows: [['1회']] } });
   for (const i of [places, guide({ why: { title: '가', body: ['나'], photo: 'night' } })]) {
     for (const card of cards(i, photos).slice(1)) {
-      assert.match(card.html, /<footer><b class="name">일곱시반<\/b><i class="at">@pm_730_seoul<\/i><\/footer>/, card.name);
+      assert.match(card.html, /<footer><i class="at"><svg[^>]*>.*?<\/svg>@pm_730_seoul<\/i><\/footer>/, card.name);
       assert.doesNotMatch(card.html, /확인한 정보|확인, |찍은 이/, card.name);
     }
   }
@@ -343,4 +346,13 @@ test('모든 장과 스토리에 계정 이름을 한 번만 연하게 넣는다
   for (const c of [...cards(shot(), photos), ...cards(guide()), { name: 'story', html: story(shot(), photos) }]) {
     assert.strictEqual(c.html.split('@pm_730_seoul').length - 1, 1, c.name);
   }
+});
+
+test('글자를 얹어도 되는 사진은 안쪽 카드에서도 화면을 꽉 채우고, 안 되는 사진은 제 칸에만 둔다', () => {
+  const free = { ...photos, hall: photo('HALL', { over: true }), night: photo('NIGHT', { over: true }) };
+  const i = issue({ why: { title: '가', body: ['나'], photo: 'night' }, places: [place({ photo: 'hall' })] });
+  assert.match(html(i, 1, free), /class="card why bleed"/);
+  assert.match(html(i, 2, free), /class="card place bleed"/);
+  assert.match(html(i, 1, photos), /class="card why framed"/);
+  assert.match(html(i, 2, photos), /class="card place framed"/);
 });

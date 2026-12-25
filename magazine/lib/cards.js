@@ -6,6 +6,7 @@ const { NEED, shortUrl } = require('./caption');
 const { layoutOf, coverPhotos } = require('./photos');
 const { esc, glue, lines, flow } = require('./text');
 const { ring, arrow, blanks } = require('./pen');
+const { SEVEN, HALF } = require('./mark');
 
 const W = 1080;
 const H = 1350;
@@ -30,9 +31,8 @@ const colours = (issue) => ({ light: inkOf(issue).fill, dark: BLACK });
 
 const sentences = (s) => String(s).split(/\n|(?<=[.?!])\s+/).map((x) => `<span class="say">${esc(glue(x))}</span>`).join(' '); // 문장마다 묶어 줄바꿈을 다듬는다
 const rows = (s) => Math.max(2, String(s).split('\n').length); // 제목이 차지해도 되는 줄 수
-const NAME = '<b class="name">일곱시반</b>';
-// 카드 오른쪽 아래에 연하게 넣는 계정 이름
-const HANDLE = '<i class="at">@pm_730_seoul</i>';
+// 카드 오른쪽 아래에 연하게 넣는 서명. 로고 모양과 계정 이름
+const SIGN = `<i class="at"><svg viewBox="280 270 694 730" aria-hidden="true"><path d="${SEVEN}"/><path d="${HALF}"/></svg>@pm_730_seoul</i>`;
 const adTag = (issue) => (issue.sponsor ? `<b class="ad">광고<i>${esc(issue.sponsor.name)}</i></b>` : '');
 const image = (photo, focus) => `<img src="${photo.src}" alt="" style="object-position:${esc(focus || photo.focus || '50% 50%')}">`;
 const figure = (photo, focus, name = 'photo') => `<figure class="${name}">${image(photo, focus)}</figure>`;
@@ -41,11 +41,11 @@ const memo = (issue) => (issue.memo ? `<p class="memo">${flow(issue.memo)}</p>` 
 
 function shell(issue, kind, inner, { h = H } = {}) {
   const { fill, pen } = inkOf(issue);
-  return `<section class="card ${kind}" style="--ink:${fill};--pen:${pen};height:${h}px">${inner}${inner.includes(HANDLE) ? '' : HANDLE}</section>`;
+  return `<section class="card ${kind}" style="--ink:${fill};--pen:${pen};height:${h}px">${inner}${inner.includes(SIGN) ? '' : SIGN}</section>`;
 }
 
 // 안쪽 카드의 맨 아래에는 이름만 둔다. 확인일, 출처, 사진 찍은 사람은 캡션과 링크 모음에 적는다
-const foot = () => `<footer>${NAME}${HANDLE}</footer>`;
+const foot = () => `<footer>${SIGN}</footer>`;
 // 사진 칸. 사진첩에 없으면 빈 칸도 만들지 않는다
 const picture = (photos, spot) => { const photo = spot && photos[spot.photo]; return photo ? figure(photo, spot.focus, 'shot') : ''; };
 
@@ -88,7 +88,7 @@ function front(issue, photos, { h, tall }) {
   const size = (cover.size || 100) / 100; // 제목이 사진의 주인공을 가리면 줄인다
   const title = side ? `<h1 class="down"${cover.size ? ` style="height:${Math.round(H * size)}px"` : ''}>${lines(cover.title)}</h1>` : poster('h1', cover.title, Math.round(width * size), cover.form ? 620 : room, cover.fade, cover.key);
   return shell(issue, kind, `${shots.map((s, i) => figure(s, (cover.focuses || [])[i] || (i === 0 && cover.focus), `photo p${i + 1}`)).join('')}
-    <div class="words"><header>${NAME}${adTag(issue)}</header>${title}${cover.form ? `<div class="form">${blanks(cover.form)}</div>` : ''}<p class="sub"><span>${lines(cover.sub)}</span>${cover.next && !tall ? teaser(issue) : ''}</p></div>`, { h });
+    <div class="words">${issue.sponsor ? `<header>${adTag(issue)}</header>` : ''}${title}${cover.form ? `<div class="form">${blanks(cover.form)}</div>` : ''}<p class="sub"><span>${lines(cover.sub)}</span>${cover.next && !tall ? teaser(issue) : ''}</p></div>`, { h });
 }
 
 const cover = (issue, photos) => front(issue, photos, { h: H });
@@ -139,13 +139,13 @@ function days(issue) {
   return `<div class="days"><p>${one && places.length > 1 ? `${COUNT[places.length]} 다 ` : ''}7시에 출발해도 갈 수 있는 요일</p><table${one ? ' class="one"' : ''}>${(one ? places.slice(0, 1) : places).map((p, i) => `<tr>${one ? '' : `<th>${esc(p.short)}</th>`}${row(open[i], `${issue.id} ${i}`)}</tr>`).join('')}</table></div>`;
 }
 
-// 사진이 있는 장은 framed다. 글은 위 720px, 사진 칸은 그 아래에 있다
-const framed = (kind, shot) => (shot ? `${kind} framed` : kind);
+// 글자를 얹어도 되는 사진(over)은 화면을 꽉 채운다(bleed). 안 되는 사진은 글 아래 제 칸에 둔다(framed)
+const framed = (kind, photo) => (!photo ? kind : `${kind} ${photo.over ? 'bleed' : 'framed'}`);
 const paragraphs = (list) => `<div class="lead">${list.map((b) => `<p>${sentences(b)}</p>`).join('')}</div>`;
 
 function why(issue, photos) {
   const shot = picture(photos, issue.why);
-  return shell(issue, framed('why', shot), `<div class="body">${adTag(issue)}${heading(issue.why.title)}${paragraphs(issue.why.body)}${issue.places ? days(issue) : ''}</div>${shot}${foot()}`);
+  return shell(issue, framed('why', photos[issue.why.photo]), `<div class="body">${adTag(issue)}${heading(issue.why.title)}${paragraphs(issue.why.body)}${issue.places ? days(issue) : ''}</div>${shot}${foot()}`);
 }
 
 // 가격, 시간, 위치. 첫 쉼표 앞을 크게, 나머지는 작게 적는다
@@ -162,14 +162,14 @@ function placeCard(issue, photos, p) {
   const reason = sentences(p.reason);
   const text = `<div class="body">${adTag(issue)}${heading(p.name, 68, 1)}<p class="what">${flow(p.what)}</p>${photo ? `<p class="reason">${reason}</p>` : ''}${facts(p)}</div>`;
   const shot = photo ? figure(photo, p.focus, 'shot') : `<div class="shot plate"><p>${reason}</p></div>`;
-  return shell(issue, 'place framed', `${text}${shot}${times(p.evenings)}${foot()}`);
+  return shell(issue, photo ? framed('place', photo) : 'place framed', `${text}${shot}${times(p.evenings)}${foot()}`);
 }
 
 function stepCard(issue, photos, s) {
   const text = `${adTag(issue)}${heading(s.title)}${paragraphs(s.body || [])}`;
   if (s.prompt) return shell(issue, 'step form-card', `<div class="body">${text}</div><div class="paper">${blanks(s.prompt)}</div>${foot()}`);
   const shot = picture(photos, s);
-  return shell(issue, framed('step', shot), `<div class="body">${text}</div>${shot}${s.evening ? times([s.evening]) : ''}${foot()}`);
+  return shell(issue, framed('step', photos[s.photo]), `<div class="body">${text}</div>${shot}${s.evening ? times([s.evening]) : ''}${foot()}`);
 }
 
 // big번째 칸을 크게 적는다. 시각이나 요일처럼 먼저 찾게 되는 칸이다
@@ -177,7 +177,7 @@ function tableCard(issue, photos) {
   const t = issue.table;
   const cell = (c, i) => (i === (t.big || 0) ? `<td class="big">${esc(c)}</td>` : `<td>${esc(c)}</td>`);
   const shot = picture(photos, t);
-  return shell(issue, framed('sheet', shot), `<div class="body">${adTag(issue)}${heading(t.title)}${t.note ? paragraphs([t.note]) : ''}<table class="rows"><thead><tr>${t.head.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r, i) => `<tr${(t.mark || []).includes(i) ? ' class="mark"' : ''}>${r.map(cell).join('')}</tr>`).join('')}</tbody></table></div>${shot}${foot()}`);
+  return shell(issue, framed('sheet', photos[t.photo]), `<div class="body">${adTag(issue)}${heading(t.title)}${t.note ? paragraphs([t.note]) : ''}<table class="rows"><thead><tr>${t.head.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r, i) => `<tr${(t.mark || []).includes(i) ? ' class="mark"' : ''}>${r.map(cell).join('')}</tr>`).join('')}</tbody></table></div>${shot}${foot()}`);
 }
 
 // 글에 적은 제목이 없을 때 쓰는 말
@@ -196,14 +196,14 @@ function booking(issue, photos) {
   const title = own.title || bookingTitle(places);
   const list = same ? [{ name: places.map((p) => p.short).join(', '), p: places[0] }] : places.map((p) => ({ name: p.name, p }));
   const shot = picture(photos, own);
-  return shell(issue, framed('booking', shot), `<div class="body">${adTag(issue)}${heading(title)}
+  return shell(issue, framed('booking', photos[own.photo]), `<div class="body">${adTag(issue)}${heading(title)}
     <ul>${list.map(({ name, p }) => `<li>${places.length > 1 ? `<h3>${esc(name)}</h3>` : ''}<p>${mixed ? `<b>${NEED[p.booking.need]}</b> ` : ''}${sentences(p.booking.how)}</p>${same ? '' : `<p class="url">${esc(shortUrl(p.booking.url))}</p>`}</li>`).join('')}</ul>
     ${own.pick ? `<p class="pick">${lines(own.pick)}</p>` : ''}${memo(issue)}${shareLine(issue)}</div>${shot}${foot()}`);
 }
 
 function wrap(issue, photos) {
   const shot = picture(photos, issue.wrap);
-  return shell(issue, framed('wrap', shot), `<div class="body">${adTag(issue)}${heading(issue.wrap.title)}${paragraphs(issue.wrap.body)}${memo(issue)}${shareLine(issue)}</div>${shot}${foot()}`);
+  return shell(issue, framed('wrap', photos[issue.wrap.photo]), `<div class="body">${adTag(issue)}${heading(issue.wrap.title)}${paragraphs(issue.wrap.body)}${memo(issue)}${shareLine(issue)}</div>${shot}${foot()}`);
 }
 
 function cards(issue, photos = {}) {
