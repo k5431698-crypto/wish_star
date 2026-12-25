@@ -45,7 +45,7 @@ function post(issue, at, today, { list, thumbs }) {
   const prompt = (issue.steps || []).map((s) => s.prompt).filter(Boolean).join('\n\n');
   const due = `${issue.date}T${POST_AT}`;
   const paid = issue.sponsor ? `<em>광고 · ${esc(issue.sponsor.name)}</em>` : '';
-  return `<details id="${esc(issue.id)}" class="post" style="--light:${esc(t.light)}" data-at="${due}"${at < UNFOLDED ? ' open' : ''}${issue.date >= today ? ' hidden' : ''}>
+  return `<details id="${esc(issue.id)}" class="post${issue.sponsor ? ' paid' : ''}" style="--light:${esc(t.light)}" data-at="${due}"${at < UNFOLDED ? ' open' : ''}${issue.date >= today ? ' hidden' : ''}>
 <summary>${thumbs[issue.id] ? `<img src="${esc(thumbs[issue.id])}" alt="" width="72" height="90">` : ''}<small>${dayText(issue.date)}, ${CATEGORIES[issue.category].label}${paid}</small><b>${esc(flat(issue.cover.title))}</b></summary>
 ${places.length ? `<ol class="stops">${places.map((p) => stop(p, paid)).join('')}</ol>` : ''}${prompt ? `<div class="ask"><p>${esc(flat(issue.cover.sub))}</p><pre id="p-${esc(issue.id)}">${esc(prompt)}</pre><button type="button" data-copy="p-${esc(issue.id)}">프롬프트 복사</button></div>` : ''}
 </details>`;
@@ -64,7 +64,7 @@ function links(all, ids, today, { list = {}, thumbs = {} } = {}) {
   const live = all
     .filter((i) => ids.includes(i.id) && !(i.expires && i.expires < today))
     .filter((i) => (i.places || []).some((p) => !p.until || p.until >= today) || (i.steps || []).some((s) => s.prompt))
-    .sort((a, b) => (a.date < b.date ? 1 : -1));
+    .sort((a, b) => !!b.sponsor - !!a.sponsor || (a.date < b.date ? 1 : -1)); // 광고 글을 맨 위에, 그다음은 새 글부터
   const off = Object.fromEntries(Object.entries(HOLIDAYS).filter(([d]) => d >= today));
   const css = fs.readFileSync(path.join(ASSETS, 'links.css'), 'utf8');
   const js = fs.readFileSync(path.join(ASSETS, 'links.js'), 'utf8');

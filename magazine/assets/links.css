@@ -27,6 +27,7 @@ main{border-bottom:2px solid var(--ink)}
 .post small{align-self:end;font-size:14px;line-height:1.4;color:var(--mute)}
 .post summary b{align-self:start;font:900 27px/1.16 var(--big);letter-spacing:-.045em;text-wrap:balance}
 .post em{display:inline-block;margin-left:8px;padding:1px 8px;background:var(--ink);color:var(--bg);font-style:normal;font-weight:800}
+.post.paid{--ink:#111;--bg:#fff;--mute:#111;background:var(--light);color:var(--ink)}
 
 .stops{margin:0 var(--g);padding-bottom:12px}
 .stops li{padding:20px 0 24px}.stops li+li{border-top:1px solid var(--ink)}

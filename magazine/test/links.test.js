@@ -132,3 +132,12 @@ test('실은 글에 쓴 사진만 출처와 이용 조건을 링크로 밝힌다
   assert.match(html, /<a href="https:\/\/www\.kogl\.or\.kr\/info\/license\.do"[^>]*>이용 조건<\/a>/);
   assert.doesNotMatch(html, /example\.org\/other/);
 });
+
+test('광고 글은 날짜가 지난 뒤에도 맨 위에 색을 칠해 둔다', () => {
+  const ad = issue({ id: '920-ad', date: '2026-12-28', sponsor: { name: '가게 이름' } });
+  const newer = issue({ id: '921-new', date: '2026-12-31' });
+  const html = links([newer, ad], ['920-ad', '921-new'], '2027-01-04');
+  const tags = [...html.matchAll(/<details id="(92\d)-[a-z]+" class="([^"]*)"/g)];
+  assert.deepStrictEqual(tags.map((m) => [m[1], m[2]]), [['920', 'post paid'], ['921', 'post']]);
+  assert.match(html, /\.post\.paid\{/);
+});
