@@ -361,3 +361,7 @@ test('밝은 사진은 cover.dim만큼 어둡게 깔 수 있다', () => {
   assert.match(cards(shot({ dim: 30 }), photos)[0].html, /--dim:0\.3/);
   assert.doesNotMatch(cards(shot(), photos)[0].html, /--dim/);
 });
+
+test('카드에는 눌리지 않는 주소를 적지 않는다', () => {
+  for (const c of cards(issue())) assert.doesNotMatch(c.html, /class="url"|example\.org/);
+});

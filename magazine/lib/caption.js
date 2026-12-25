@@ -1,13 +1,13 @@
 // 카드와 같은 정보로 캡션과 대체 텍스트를 만든다. 사실은 issue.json 한 곳에만 적는다.
 const clock = require('./clock');
-const { credits, maker } = require('./photos');
+const { credits } = require('./photos');
 
 const NEED = { none: '예약 없이', optional: '예약 권장', required: '예약 필수' };
-const shortUrl = (u) => u.replace(/^https:\/\/(www\.|m\.)?/, '').replace(/\/$/, '');
+const first = (s) => s.replace(/\n/g, ' ').match(/^.*?[.!?](?= |$)|^.*$/)[0];
 
 function lastChecked(issue) {
   const dates = (issue.places || []).flatMap((p) => p.sources.map((s) => s.checked)).sort();
-  return dates.length ? dates[0].replaceAll('-', '.') : null; // 가장 오래된 확인일을 밝힌다
+  return dates.length ? dates[0] : null; // 가장 오래된 확인일을 밝힌다
 }
 
 function caption(issue, shots = {}) {
@@ -16,23 +16,19 @@ function caption(issue, shots = {}) {
   out.push(issue.caption.hook, '');
   if (issue.caption.body) out.push(issue.caption.body, '');
 
+  // 핵심만 적는다. 주소는 눌리지 않고 글은 복사되지 않아서 링크 모음(lib/links.js)으로 안내한다
   (issue.places || []).forEach((p, i) => {
-    out.push(`${i + 1}. ${p.name} | ${p.what}`, `가격 ${p.price}`, `시간 ${p.hours}`, `위치 ${p.where}`, ...(p.caution ? [`주의 ${p.caution.replace(/\n/g, ' ')}`] : []), `${NEED[p.booking.need]} · ${p.booking.how}`, shortUrl(p.booking.url), '');
+    const { need, how } = p.booking;
+    out.push(`${i + 1}. ${p.name}, ${p.what}`, (p.card && p.card.price) || p.price, p.hours, p.where, ...(need === 'none' ? [] : [`${NEED[need]}. ${how}`]), ...(p.caution ? [first(p.caution)] : []), '');
   });
   for (const s of issue.steps || []) if (s.prompt) out.push(`[${s.title}]`, s.prompt, '');
 
-  // 캡션의 주소는 눌리지 않고 글은 복사되지 않아서 링크 모음(lib/links.js)으로 안내한다
-  // 예약할 곳이 하나도 없으면 링크 모음과 같은 말(안내 페이지)을 쓴다
-  if ((issue.places || []).length) out.push(`${issue.places.every((p) => p.booking.need === 'none') ? '안내' : '예약'} 페이지는 프로필 링크에서 바로 열 수 있어요.`, '');
-  if ((issue.steps || []).some((s) => s.prompt)) out.push('붙여 넣을 글은 프로필 링크에서 복사할 수 있어요.', '');
-
+  // 사진 찍은 사람은 링크 모음이 모두 밝힌다. 이용 조건을 지키려면 어디에 있는지는 알려야 한다
+  const owed = credits(issue, shots).some((c) => !['Adobe Stock', '직접 찍음'].includes(c.licence));
+  const there = [(issue.places || []).length && '안내 페이지', (issue.steps || []).some((s) => s.prompt) && '붙여 넣을 글', owed && '사진 출처'].filter(Boolean);
   const checked = lastChecked(issue);
-  if (checked) out.push(`저녁 7시 출발, 이동 30분으로 계산했어요. ${checked}에 확인한 정보라 가기 전에 공식 페이지를 한 번 더 봐 주세요.`, '');
-  // 사진 찍은 사람과 이용 조건은 한 줄로. 무엇을 찍었는지와 원본 주소는 링크 모음이 보여 준다
-  const shown = credits(issue, shots);
-  const line = (label, list) => (list.length ? `${label} ${list.map(maker).join(' · ')}` : '');
-  const own = [line('사진', shown.filter((c) => c.kind !== 'mood')), line('참고 사진', shown.filter((c) => c.kind === 'mood'))].filter(Boolean).join(' / ');
-  if (own) out.push(own, '');
+  const tail = [checked && `${+checked.slice(5, 7)}월 ${+checked.slice(8)}일에 확인했어요.`, there.length && `${there.join('와 ').replace('글와', '글과')}${there.at(-1).endsWith('글') ? '은' : '는'} 프로필 링크에 있어요.`].filter(Boolean).join(' ');
+  if (tail) out.push(tail, '');
   out.push((issue.caption.tags || []).map((t) => `#${t}`).join(' '));
   return out.join('\n').trim();
 }
@@ -54,4 +50,4 @@ function altTexts(issue, shots = {}) {
   return out;
 }
 
-module.exports = { caption, altTexts, shortUrl, lastChecked, NEED };
+module.exports = { caption, altTexts, lastChecked, NEED };

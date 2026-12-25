@@ -2,7 +2,7 @@
 // 흰 종이, 검은 글자, 글마다 잉크 한 색. 표지의 짜임과 색은 글마다 다르게 고른다.
 // 안쪽 카드는 한 가지 틀이다. 제목은 늘 같은 자리, 사진 칸은 늘 같은 높이에서 시작한다. 장마다 옮기면 제멋대로로 보인다.
 const clock = require('./clock');
-const { NEED, shortUrl } = require('./caption');
+const { NEED } = require('./caption');
 const { layoutOf, coverPhotos } = require('./photos');
 const { esc, glue, lines, flow } = require('./text');
 const { ring, arrow, blanks } = require('./pen');
@@ -196,7 +196,7 @@ function booking(issue, photos) {
   const list = same ? [{ name: places.map((p) => p.short).join(', '), p: places[0] }] : places.map((p) => ({ name: p.name, p }));
   const shot = picture(photos, own);
   return shell(issue, framed('booking', photos[own.photo]), `<div class="body">${adTag(issue)}${heading(title)}
-    <ul>${list.map(({ name, p }) => `<li>${places.length > 1 ? `<h3>${esc(name)}</h3>` : ''}<p>${mixed ? `<b>${NEED[p.booking.need]}</b> ` : ''}${sentences(p.booking.how)}</p>${same ? '' : `<p class="url">${esc(shortUrl(p.booking.url))}</p>`}</li>`).join('')}</ul>
+    <ul>${list.map(({ name, p }) => `<li>${places.length > 1 ? `<h3>${esc(name)}</h3>` : ''}<p>${mixed ? `<b>${NEED[p.booking.need]}</b> ` : ''}${sentences(p.booking.how)}</p></li>`).join('')}</ul>
     ${own.pick ? `<p class="pick">${lines(own.pick)}</p>` : ''}${memo(issue)}${shareLine(issue)}</div>${shot}${foot()}`);
 }
 

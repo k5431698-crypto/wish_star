@@ -174,7 +174,6 @@ dd b { font-weight: 800; }
 
 .booking ul { display: grid; gap: calc(28px * var(--k)); margin: calc(44px * var(--k)) 0 calc(36px * var(--k)); list-style: none; font-size: calc(38px * var(--k)); line-height: 1.5; }
 .booking h3 { margin-bottom: 6px; font-size: calc(46px * var(--k)); line-height: 1.2; }
-.url { font-size: calc(30px * var(--k)); line-height: 1.5; letter-spacing: 0; word-break: break-all; }
 .pick { margin-top: auto; padding-top: 28px; border-top: 4px solid var(--black); font-size: 60px; line-height: 1.25; }
 .share { margin: 28px 0 14px; font-size: 38px; font-weight: 800; line-height: 1.4; letter-spacing: -.02em; }
 

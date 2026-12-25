@@ -3,15 +3,21 @@ const assert = require('node:assert/strict');
 const { caption, altTexts } = require('../lib/caption');
 const make = require('./helpers');
 
-test('캡션에 가격·시간·위치·예약·공식 주소가 모두 들어간다', () => {
+test('캡션에 가격·시간·위치가 모두 들어간다', () => {
   const c = caption(make.issue());
-  for (const s of ['가나 미술관', '무료', '입장 마감 20:00', '시청역', '예약 없이', 'example.org/visit', '#퇴근후']) assert.ok(c.includes(s), s);
+  for (const s of ['가나 미술관', '무료', '입장 마감 20:00', '시청역', '#퇴근후']) assert.ok(c.includes(s), s);
 });
 
-test('캡션은 확인한 날짜와 계산 기준을 밝힌다', () => {
+test('캡션에는 눌리지 않는 주소를 적지 않고, 예약이 필요한 곳만 예약을 말한다', () => {
   const c = caption(make.issue());
-  assert.match(c, /2026\.12\.27/);
-  assert.match(c, /7시 출발/);
+  assert.doesNotMatch(c, /example\.org|예약 없이|가격 |시간 |위치 /);
+  const booked = caption(make.issue({ places: [make.place({ booking: { need: 'required', how: '티켓링크에서 예매해요', url: 'https://example.org/book' } })] }));
+  assert.match(booked, /예약 필수\. 티켓링크에서 예매해요/);
+  assert.doesNotMatch(booked, /example\.org/);
+});
+
+test('캡션 끝 한 줄에 확인한 날과 프로필 링크만 적는다', () => {
+  assert.match(caption(make.issue()), /\n12월 27일에 확인했어요\. 안내 페이지는 프로필 링크에 있어요\.\n/);
 });
 
 test('광고 글은 첫 줄에 광고라고 쓴다', () => {
@@ -34,18 +40,10 @@ test('카드마다 대체 텍스트를 하나씩 만든다', () => {
   assert.match(a[2], /가나 미술관.*무료/s);
 });
 
-test('누를 수 없는 주소와 복사할 수 없는 프롬프트는 프로필 링크로 안내한다', () => {
-  const booked = make.issue({ places: [make.place({ booking: { need: 'required', how: '미리 예약해요', url: 'https://example.org/book' } })] });
-  assert.match(caption(booked), /예약 페이지는 프로필 링크에서/);
+test('복사할 수 없는 글은 프로필 링크로 안내한다', () => {
   const steps = (prompt) => ({ kind: 'guide', places: undefined, steps: [{ title: '가', body: ['나'], prompt }], wrap: { title: '끝', body: ['가'] } });
-  assert.match(caption(make.issue(steps('저녁을 짜 줘.'))), /붙여 넣을 글은 프로필 링크에서/);
+  assert.match(caption(make.issue(steps('저녁을 짜 줘.'))), /붙여 넣을 글은 프로필 링크에/);
   assert.doesNotMatch(caption(make.issue(steps())), /프로필 링크/);
-});
-
-test('예약이 필요 없는 곳만 있으면 예약 페이지라고 하지 않는다', () => {
-  const c = caption(make.issue());
-  assert.match(c, /안내 페이지는 프로필 링크에서/);
-  assert.doesNotMatch(c, /예약 페이지/);
 });
 
 const shots = {
@@ -53,13 +51,11 @@ const shots = {
   mood: { file: 'mood.jpg', by: 'Adobe Stock', licence: 'Adobe Stock', source: 'https://example.org/c', shows: '불 켜진 사무실', kind: 'mood' },
 };
 
-test('캡션 끝에 쓴 사진의 출처를 한 줄에 한 번씩만 적는다', () => {
-  const i = make.issue({ cover: { title: '가', sub: '나', photo: 'mood' }, places: [make.place({ photo: 'night' }), make.place({ name: '다라', photo: 'night' })] });
-  const c = caption(i, shots);
-  const credit = c.split('\n').filter((l) => l.startsWith('사진 '));
-  assert.deepStrictEqual(credit, ['사진 문화재청(2013), 공공누리 1유형 / 참고 사진 Adobe Stock']);
-  assert.ok(c.indexOf('참고 사진') < c.indexOf('#퇴근후'));
-  assert.doesNotMatch(caption(make.issue(), shots), /사진/);
+test('사진 찍은 사람은 캡션에 늘어놓지 않고, 밝혀야 하는 사진이 있을 때만 링크 모음에 있다고 알린다', () => {
+  const c = caption(make.issue({ places: [make.place({ photo: 'night' })] }), shots);
+  assert.doesNotMatch(c, /문화재청|공공누리/);
+  assert.match(c, /안내 페이지와 사진 출처는 프로필 링크에 있어요/);
+  assert.doesNotMatch(caption(make.issue({ why: { title: '가', body: ['나'], photo: 'mood' } }), shots), /사진 출처/);
 });
 
 test('대체 텍스트는 사진에 무엇이 있는지도 말한다', () => {
@@ -72,9 +68,9 @@ test('대체 텍스트는 사진에 무엇이 있는지도 말한다', () => {
   assert.match(g[2], /사진: 밤의 온실/);
 });
 
-test('카드에서 뺀 주의할 점은 캡션에 적는다', () => {
-  const c = caption(make.issue({ places: [make.place({ caution: '1월 1일은\n쉬어요.' })] }));
-  assert.ok(c.includes('1월 1일은 쉬어요.'), c);
+test('카드에서 뺀 주의할 점은 첫 문장만 캡션에 적는다', () => {
+  const c = caption(make.issue({ places: [make.place({ caution: '1월 1일은\n쉬어요. 주차는 어려워요.' })] }));
+  assert.ok(c.includes('1월 1일은 쉬어요.') && !c.includes('주차'), c);
 });
 
 test('대체 텍스트의 표지 설명에 둘째 장 물음도 들어간다', () => {

@@ -151,3 +151,8 @@ test('맨 위에는 로고와 소개가 있고, 협찬 문의 단추는 주소�
   assert.match(page('https://forms.gle/abc'), /<a class="ask-us" href="https:\/\/forms\.gle\/abc"[^>]*>협찬·광고 문의<\/a>/);
   assert.doesNotMatch(page('javascript:alert(1)'), /협찬·광고 문의/);
 });
+
+test('소개 글처럼 목록에 안 나오는 글도 사진 출처는 링크 모음에서 밝힌다', () => {
+  const intro = issue({ kind: 'guide', category: 'intro', places: undefined, cover: { title: '가', sub: '나', photo: 'night' }, steps: [{ title: '다', body: ['라'] }], wrap: { title: '끝', body: ['가'] } });
+  assert.match(links([intro], ['900-sample'], '2027-01-04', { list: shots }), /class="credits".*문화재청/s);
+});

@@ -99,7 +99,7 @@ ${askUs}
 ${live.map((i, at) => post(i, at, today, { list, thumbs })).join('\n')}
 <p id="none"${live.length ? ' hidden' : ''}>첫 글이 올라오면 여기에 모아 둘게요.</p>
 </main>
-<footer><p>저녁 7시에 출발해 30분 이동하는 것으로 계산했어요. 공휴일에는 쉬거나 일찍 닫는 곳이 많으니 가기 전에 공식 페이지를 한 번 더 봐 주세요.</p>${sources(live, list)}</footer>
+<footer><p>저녁 7시에 출발해 30분 이동하는 것으로 계산했어요. 공휴일에는 쉬거나 일찍 닫는 곳이 많으니 가기 전에 공식 페이지를 한 번 더 봐 주세요.</p>${sources(all.filter((i) => ids.includes(i.id)), list)}</footer>
 <script>
 const HOLIDAYS = ${JSON.stringify(off)};
 ${js}</script>
