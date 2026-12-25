@@ -86,3 +86,24 @@ test('값이나 시간을 표지와 마지막 장에서 크게 보여 줄 수 �
   assert.equal(list.slice(1, -1).join('').includes('class="key"'), false);
   assert.deepEqual(check(i, [i], album).errors, []);
 });
+
+const hello = {
+  id: '900-hello', kind: 'intro', category: 'intro', date: '2026-12-28', ink: '주황',
+  cover: { title: '저녁에\n뭐하지?', sub: '타고, 보고', layout: 'sheet', at: 'right', photos: ['room', 'hall'] },
+  scenes: base.scenes, visit: { title: '오늘은\n뭐 할까요?', body: ['하나만 골라요.'], photo: 'door' },
+  caption: { hook: '저녁에 뭐하지?', body: '하나씩 골라 올려요.', tags: ['서울'] },
+};
+
+test('소개 글(intro)은 장소 없이 분위기 사진으로도 만들고, 가격 칸이 없다', () => {
+  const mood = { ...album, hall: { ...album.hall, kind: 'mood' } };
+  assert.deepEqual(check(hello, [hello], mood).errors, []);
+  const list = cards(hello, seen);
+  assert.deepEqual(list.map((c) => c.name), ['01-cover', '02-scene', '03-scene', '04-last']);
+  assert.match(list[0].html, /class="card cover sheet/);
+  assert.doesNotMatch(list.at(-1).html, /<dl>/);
+  assert.match(list.at(-1).html, /하나만 골라요/);
+  assert.match(story(hello, seen), /class="card cover sheet/);
+  assert.equal(altTexts(hello, mood).length, 4);
+  assert.match(caption(hello, mood), /하나씩 골라/);
+  assert.ok(used(hello).some((u) => u.name === 'door'));
+});

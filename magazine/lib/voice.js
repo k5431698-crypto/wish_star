@@ -23,7 +23,7 @@ function prose(issue) {
   return [
     ...((issue.why || {}).body || []), ...(issue.places || []).flatMap((p) => [p.what, p.reason]),
     ...(issue.steps || []).flatMap((s) => s.body || []), (issue.table || {}).note, ...((issue.wrap || {}).body || []),
-    ...(issue.scenes || []).flatMap((s) => s.body || []), (issue.booking || {}).pick, (issue.cover || {}).sub, c.hook, ...String(c.body || '').split(/\n\s*\n/),
+    ...(issue.scenes || []).flatMap((s) => s.body || []), ...((issue.visit || {}).body || []), (issue.booking || {}).pick, (issue.cover || {}).sub, c.hook, ...String(c.body || '').split(/\n\s*\n/),
   ].filter(Boolean).map(flat);
 }
 const titles = (issue) => [(issue.cover || {}).title, (issue.why || {}).title, (issue.booking || {}).title, (issue.table || {}).title, ...(issue.steps || []).map((s) => s.title), ...(issue.scenes || []).map((s) => s.title), (issue.visit || {}).title].filter(Boolean).map(flat);

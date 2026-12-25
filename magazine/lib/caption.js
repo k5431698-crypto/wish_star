@@ -36,14 +36,14 @@ function caption(issue, shots = {}) {
 function spotAlts(issue, shots) {
   const flat = (s) => String(s || '').replace(/\s*\n\s*/g, ' ');
   const seen = (x) => (shots[x.photo] ? ` 사진: ${shots[x.photo].shows}.` : '');
-  const [c, p, ad] = [issue.cover, issue.places[0], issue.sponsor ? '광고. ' : ''];
+  const [c, p, ad] = [issue.cover, (issue.places || [])[0], issue.sponsor ? '광고. ' : ''];
   return [`${ad}표지. ${flat(c.title)}. ${flat(c.sub)}.${seen(c)}`,
     ...issue.scenes.map((s) => `${flat(s.title)}. ${(s.body || []).map(flat).join(' ')}${seen(s)}`),
-    `${flat(issue.visit.title)}. 가격 ${flat(p.price)}. 시간 ${flat(p.hours)}. 위치 ${flat(p.where)}.${seen(issue.visit)}`];
+    `${flat(issue.visit.title)}. ${p ? `가격 ${flat(p.price)}. 시간 ${flat(p.hours)}. 위치 ${flat(p.where)}.` : (issue.visit.body || []).map(flat).join(' ')}${seen(issue.visit)}`];
 }
 
 function altTexts(issue, shots = {}) {
-  if (issue.kind === 'spot') return spotAlts(issue, shots);
+  if (['spot', 'intro'].includes(issue.kind)) return spotAlts(issue, shots);
   const flat = (s) => String(s).replace(/\s*\n\s*/g, ' ');
   const ad = issue.sponsor ? '광고. ' : '';
   const seen = (x) => (shots[x.photo] ? ` 사진: ${shots[x.photo].shows}.` : '');

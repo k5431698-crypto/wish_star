@@ -231,12 +231,13 @@ function visit(issue, photos) {
 }
 
 function spotCards(issue, photos) {
-  const list = [['cover', opening(issue, photos)], ...issue.scenes.map((s) => ['scene', sceneCard(issue, photos, s)]), ['visit', visit(issue, photos)]];
+  const [first, last] = issue.kind === 'intro' ? [cover, ['last', scene(issue, 'last', photos[issue.visit.photo], issue.visit.focus, `${heading(issue.visit.title)}${paragraphs(issue.visit.body || [])}${memo(issue)}`)]] : [opening, ['visit', visit(issue, photos)]];
+  const list = [['cover', first(issue, photos)], ...issue.scenes.map((s) => ['scene', sceneCard(issue, photos, s)]), last];
   return list.map(([name, html], i) => ({ name: `${String(i + 1).padStart(2, '0')}-${name}`, html }));
 }
 
 function cards(issue, photos = {}) {
-  if (issue.kind === 'spot') return spotCards(issue, photos);
+  if (['spot', 'intro'].includes(issue.kind)) return spotCards(issue, photos);
   const out = [['cover', cover(issue, photos)], ['why', why(issue, photos)]];
   for (const p of issue.places || []) out.push(['place', placeCard(issue, photos, p)]);
   for (const s of issue.steps || []) out.push(['step', stepCard(issue, photos, s)]);
