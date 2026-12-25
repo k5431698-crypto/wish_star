@@ -23,10 +23,10 @@ function prose(issue) {
   return [
     ...((issue.why || {}).body || []), ...(issue.places || []).flatMap((p) => [p.what, p.reason]),
     ...(issue.steps || []).flatMap((s) => s.body || []), (issue.table || {}).note, ...((issue.wrap || {}).body || []),
-    (issue.booking || {}).pick, (issue.cover || {}).sub, c.hook, ...String(c.body || '').split(/\n\s*\n/),
+    ...(issue.scenes || []).flatMap((s) => s.body || []), (issue.booking || {}).pick, (issue.cover || {}).sub, c.hook, ...String(c.body || '').split(/\n\s*\n/),
   ].filter(Boolean).map(flat);
 }
-const titles = (issue) => [(issue.cover || {}).title, (issue.why || {}).title, (issue.booking || {}).title, (issue.table || {}).title, ...(issue.steps || []).map((s) => s.title)].filter(Boolean).map(flat);
+const titles = (issue) => [(issue.cover || {}).title, (issue.why || {}).title, (issue.booking || {}).title, (issue.table || {}).title, ...(issue.steps || []).map((s) => s.title), ...(issue.scenes || []).map((s) => s.title), (issue.visit || {}).title].filter(Boolean).map(flat);
 
 const dayName = (d) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일`;
 const ending = (s) => (s.replace(/[^가-힣]+$/, '').match(/[가-힣]{2,3}$/) || [''])[0];

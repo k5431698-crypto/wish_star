@@ -201,3 +201,17 @@ dd b { font-weight: 800; }
 /* 표지 아래쪽 글이 서명과 겹치지 않게 서명 자리를 비운다 */
 .full:not(.tall) { padding-bottom: 88px; }
 .page.side:not(.tall) .words { padding-bottom: 96px; }
+
+/* 한 곳을 깊게 보여 주는 글(kind: spot). 사진이 화면을 채우고, 글이 놓이는 아래쪽만 어둡게 한다 */
+.spot { background: #0c0c0d; color: #fff; }
+.spot .photo { position: absolute; inset: 0; }
+.spot .photo::after { content: ''; position: absolute; inset: 46% 0 0; background: linear-gradient(transparent, rgb(8 8 12 / .8) 60%); }
+.telling { position: relative; margin-top: auto; padding: 0 52px 104px; }
+.telling .ad { margin-bottom: 24px; }
+.spot h1 { font-size: 140px; margin-left: -.03em; }
+.spot .sub { margin-top: 26px; font-size: 42px; font-weight: 700; line-height: 1.4; }
+.spot .lead { margin-top: 24px; gap: 4px; font-weight: 600; }
+.spot dl { display: grid; gap: 14px; margin-top: 28px; font-size: 40px; font-weight: 600; line-height: 1.4; }
+.spot .share { margin: 26px 0 0; font-size: 36px; }
+.spot > .at { color: #fff; opacity: .42; text-shadow: 0 0 8px rgb(0 0 0 / .4); }
+.spot.tall .telling { padding-bottom: 420px; }

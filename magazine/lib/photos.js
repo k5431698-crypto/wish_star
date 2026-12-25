@@ -52,7 +52,7 @@ function problem(photo, where, sponsored = false) {
   if (!photo.shows) return '무엇을 찍은 사진인지 적혀 있지 않아요';
   if (!rule.own && !/^https:\/\//.test(photo.source || '')) return '출처 주소가 없어요';
   if (sponsored && !rule.ad) return `광고에는 ${photo.licence} 사진을 쓰지 않아요. 광고주에게 받은 사진을 쓰세요`;
-  if (where === 'cover' && !rule.cover) return `${photo.licence} 사진은 글자가 얹히는 표지에 쓰지 않아요`;
+  if (['cover', 'scene'].includes(where) && !rule.cover) return `${photo.licence} 사진은 글자가 얹히는 ${where === 'cover' ? '표지' : '장면'}에 쓰지 않아요`;
   return null;
 }
 
@@ -77,7 +77,7 @@ function coverPhotos(issue) {
 function used(issue) {
   const take = (where, x, at) => (x && x.photo ? [{ name: x.photo, where, at: at.replace(/\n/g, ' ') }] : []);
   const front = { full: () => take('cover', issue.cover, '표지'), page: () => take('page', issue.cover, '표지'), sheet: () => coverPhotos(issue).map((name) => ({ name, where: 'page', at: '표지' })), word: () => [] };
-  return [...(front[layoutOf(issue.cover)] || front.page)(), ...take('why', issue.why, '추천 이유'),
+  return [...(front[layoutOf(issue.cover)] || front.page)(), ...take('why', issue.why, '추천 이유'), ...(issue.scenes || []).flatMap((s) => take('scene', s, s.title)), ...take('scene', issue.visit, '가는 법'),
     ...(issue.places || []).flatMap((p) => take('place', p, p.name)), ...(issue.steps || []).flatMap((s) => take('step', s, s.title)),
     ...take('table', issue.table, '표'), ...take('booking', issue.booking, '예약 방법'), ...take('wrap', issue.wrap, '마무리')];
 }

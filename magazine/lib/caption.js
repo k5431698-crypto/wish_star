@@ -19,7 +19,7 @@ function caption(issue, shots = {}) {
   // 핵심만 적는다. 주소는 눌리지 않고 글은 복사되지 않아서 링크 모음(lib/links.js)으로 안내한다
   (issue.places || []).forEach((p, i) => {
     const { need, how } = p.booking;
-    out.push(`${i + 1}. ${p.name}, ${p.what}`, (p.card && p.card.price) || p.price, p.hours, p.where, ...(need === 'none' ? [] : [`${NEED[need]}. ${how}`]), ...(p.caution ? [first(p.caution)] : []), '');
+    out.push(`${issue.kind === 'spot' ? '' : `${i + 1}. `}${p.name}, ${p.what}`, (p.card && p.card.price) || p.price, p.hours, p.where, ...(need === 'none' ? [] : [`${NEED[need]}. ${how}`]), ...(p.caution ? [first(p.caution)] : []), '');
   });
   for (const s of issue.steps || []) if (s.prompt) out.push(`[${s.title}]`, s.prompt, '');
 
@@ -33,7 +33,17 @@ function caption(issue, shots = {}) {
   return out.join('\n').trim();
 }
 
+function spotAlts(issue, shots) {
+  const flat = (s) => String(s || '').replace(/\s*\n\s*/g, ' ');
+  const seen = (x) => (shots[x.photo] ? ` 사진: ${shots[x.photo].shows}.` : '');
+  const [c, p, ad] = [issue.cover, issue.places[0], issue.sponsor ? '광고. ' : ''];
+  return [`${ad}표지. ${flat(c.title)}. ${flat(c.sub)}.${seen(c)}`,
+    ...issue.scenes.map((s) => `${flat(s.title)}. ${(s.body || []).map(flat).join(' ')}${seen(s)}`),
+    `${flat(issue.visit.title)}. 가격 ${flat(p.price)}. 시간 ${flat(p.hours)}. 위치 ${flat(p.where)}.${seen(issue.visit)}`];
+}
+
 function altTexts(issue, shots = {}) {
+  if (issue.kind === 'spot') return spotAlts(issue, shots);
   const flat = (s) => String(s).replace(/\s*\n\s*/g, ' ');
   const ad = issue.sponsor ? '광고. ' : '';
   const seen = (x) => (shots[x.photo] ? ` 사진: ${shots[x.photo].shows}.` : '');

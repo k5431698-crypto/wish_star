@@ -1,0 +1,71 @@
+// 한 곳을 장면으로 보여 주는 글(kind: spot)
+const test = require('node:test');
+const assert = require('node:assert');
+const { place: makePlace } = require('./helpers');
+const place = typeof makePlace === 'function' ? makePlace() : makePlace;
+const { cards, story } = require('../lib/cards');
+const { check, cardCount } = require('../lib/rules');
+const { caption, altTexts } = require('../lib/caption');
+const { used } = require('../lib/photos');
+
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const base = {
+  id: '901-room', kind: 'spot', category: 'intro', date: '2026-12-28', ink: '주황',
+  cover: { title: '가만히\n앉으러 간다', sub: '가나 미술관 둥근 방', photo: 'room', layout: 'full' },
+  scenes: [
+    { title: '문을 열면\n캄캄해요', body: ['긴 복도를 천천히 걸어요.'], photo: 'hall', focus: '70% 50%' },
+    { title: '저 끝에\n하나만 있어요', body: ['방에 그림이 한 점뿐이에요.'], photo: 'room' },
+  ],
+  visit: { title: '둥근 방은\n2층에 있어요', photo: 'door' },
+  places: [place],
+  caption: { hook: '그림 한 점만 걸린 방.', body: '', tags: ['서울전시'] },
+};
+const shot = (shows) => ({ file: 'a.jpg', by: '가나 미술관', licence: '공공누리 1유형', source: 'https://example.org/p', shows, kind: 'place', width: 2000, height: 2500, sha: shows });
+const album = { room: shot('둥근 방'), hall: shot('복도'), door: shot('입구') };
+const seen = Object.fromEntries(Object.keys(album).map((n) => [n, { src: `data:${n}`, over: true }]));
+
+test('표지, 장면, 가는 법 순서로 카드가 나온다', () => {
+  assert.deepEqual(cards(base, seen).map((c) => c.name), ['01-cover', '02-scene', '03-scene', '04-visit']);
+  assert.equal(cardCount(base), 4);
+});
+
+test('가격과 시간은 마지막 장에만 있고 시간표와 7시 이야기는 없다', () => {
+  const list = cards(base, seen).map((c) => c.html);
+  for (const html of list.slice(0, -1)) assert.doesNotMatch(html, /무료|21:00/);
+  assert.match(list.at(-1), /무료/);
+  assert.match(list.at(-1), /21:00/);
+  assert.doesNotMatch(list.join('') + story(base, seen), /7시|출발|도착/);
+});
+
+test('장면마다 그 사진이 들어가고 사진 목록에도 잡힌다', () => {
+  assert.match(cards(base, seen)[1].html, /data:hall/);
+  assert.match(cards(base, seen)[1].html, /70% 50%/);
+  assert.deepEqual(used(base).map((u) => u.name), ['room', 'hall', 'room', 'door']);
+});
+
+test('제대로 쓴 글은 검사를 통과한다', () => {
+  assert.deepEqual(check(base, [base], album).errors, []);
+});
+
+test('장면에 사진이 없거나 장소가 둘이면 막는다', () => {
+  const bare = clone(base); delete bare.scenes[0].photo;
+  assert.match(check(bare, [bare], album).errors.join(), /장면.*사진/);
+  const two = clone(base); two.places.push({ ...place, name: '다라 미술관' });
+  assert.match(check(two, [two], album).errors.join(), /한 곳/);
+});
+
+test('글자를 얹으면 안 되는 사진과 그곳이 아닌 사진은 장면에 쓰지 못한다', () => {
+  const sa = { ...album, hall: { ...album.hall, licence: 'CC BY-SA 4.0' } };
+  assert.match(check(base, [base], sa).errors.join(), /CC BY-SA/);
+  const mood = { ...album, hall: { ...album.hall, kind: 'mood' } };
+  assert.match(check(base, [base], mood).errors.join(), /그곳을 찍은 사진/);
+});
+
+test('캡션은 번호 없이 한 곳만 적고, 대체 글은 카드 수와 같다', () => {
+  const text = caption(base, album);
+  assert.match(text, /^가나 미술관/m);
+  assert.doesNotMatch(text, /1\. 가나/);
+  const alts = altTexts(base, album);
+  assert.equal(alts.length, 4);
+  assert.doesNotMatch(alts.join(), /7시/);
+});

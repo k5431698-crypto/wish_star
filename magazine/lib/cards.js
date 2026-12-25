@@ -92,7 +92,7 @@ function front(issue, photos, { h, tall }) {
 
 const cover = (issue, photos) => front(issue, photos, { h: H });
 // 스토리는 위아래 250px을 비우고, 아래에 링크 스티커 자리를 남긴다
-const story = (issue, photos = {}) => front(issue, photos, { h: STORY_H, tall: true });
+const story = (issue, photos = {}) => (issue.kind === 'spot' ? opening(issue, photos, { h: STORY_H, tall: true }) : front(issue, photos, { h: STORY_H, tall: true }));
 
 /* 저녁 시간표 */
 
@@ -205,7 +205,32 @@ function wrap(issue, photos) {
   return shell(issue, framed('wrap', photos[issue.wrap.photo]), `<div class="body">${adTag(issue)}${heading(issue.wrap.title)}${paragraphs(issue.wrap.body)}${memo(issue)}${shareLine(issue)}</div>${shot}${foot()}`);
 }
 
+/* 한 곳을 깊게 보여 주는 글(kind: spot). 어느 장이든 사진이 화면을 꽉 채우고 글은 아래 같은 자리에 놓인다 */
+
+const scene = (issue, name, photo, focus, inner, size) => shell(issue, `spot ${name}`, `${photo ? figure(photo, focus) : ''}<div class="telling">${adTag(issue)}${inner}</div>`, size);
+
+function opening(issue, photos, { h = H, tall } = {}) {
+  const c = issue.cover;
+  return scene(issue, tall ? 'opening tall' : 'opening', photos[c.photo], (tall && c.tallFocus) || c.focus, `<h1 class="fit" data-min="100" data-lines="${rows(c.title)}">${lines(c.title)}</h1><p class="sub">${lines(c.sub)}</p>`, { h });
+}
+
+const sceneCard = (issue, photos, s) => scene(issue, 'scene', photos[s.photo], s.focus, `${heading(s.title)}${paragraphs(s.body || [])}`);
+
+// 가격, 시간, 위치는 마지막 장에만 작게 적는다
+function visit(issue, photos) {
+  const v = issue.visit;
+  const p = issue.places[0];
+  const of = (f) => (p.card && p.card[f]) || p[f];
+  return scene(issue, 'visit', photos[v.photo], v.focus, `${heading(v.title)}<dl>${['price', 'hours', 'where'].map((f) => `<dd>${lines(of(f))}</dd>`).join('')}</dl>${memo(issue)}${issue.share ? shareLine(issue) : ''}`);
+}
+
+function spotCards(issue, photos) {
+  const list = [['cover', opening(issue, photos)], ...issue.scenes.map((s) => ['scene', sceneCard(issue, photos, s)]), ['visit', visit(issue, photos)]];
+  return list.map(([name, html], i) => ({ name: `${String(i + 1).padStart(2, '0')}-${name}`, html }));
+}
+
 function cards(issue, photos = {}) {
+  if (issue.kind === 'spot') return spotCards(issue, photos);
   const out = [['cover', cover(issue, photos)], ['why', why(issue, photos)]];
   for (const p of issue.places || []) out.push(['place', placeCard(issue, photos, p)]);
   for (const s of issue.steps || []) out.push(['step', stepCard(issue, photos, s)]);

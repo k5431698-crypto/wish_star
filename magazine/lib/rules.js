@@ -26,13 +26,14 @@ const DAY_MS = 86400000;
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY_MS);
 
 function cardCount(issue) {
+  if (issue.kind === 'spot') return 2 + (issue.scenes || []).length; // 표지, 장면, 가는 법
   const body = issue.kind === 'guide' ? (issue.steps || []).length : (issue.places || []).length;
   return 2 + body + (issue.table ? 1 : 0) + 1; // 표지, 추천 이유, 본문, 표, 예약 방법(또는 정리)
 }
 
 // 독자가 보게 될 글자만 모은다. 출처 주소처럼 화면에 안 나오는 값은 뺀다.
 function readerText(node, key = '') {
-  if (typeof node === 'string') return ['url', 'checked', 'id', 'date', 'expires', 'from', 'until', 'closed', 'type', 'kind', 'category', 'photo', 'photos', 'focus', 'focuses', 'at', 'light', 'dark', 'ink', 'layout', 'face', 'ground', 'icon'].includes(key) ? [] : [node];
+  if (typeof node === 'string') return ['url', 'checked', 'id', 'date', 'expires', 'from', 'until', 'closed', 'type', 'kind', 'category', 'photo', 'photos', 'focus', 'focuses', 'tallFocus', 'at', 'light', 'dark', 'ink', 'layout', 'face', 'ground', 'icon'].includes(key) ? [] : [node];
   if (Array.isArray(node)) return node.flatMap((x) => readerText(x, key));
   if (node && typeof node === 'object') return Object.entries(node).flatMap(([k, v]) => (k === 'sponsor' || k === 'sources' ? [] : readerText(v, k)));
   return [];
@@ -86,6 +87,14 @@ function checkPlace(p, issue, errors, warnings) {
   if (sources.length && !sources.some((s) => s.how === 'page')) warnings.push(`${at}: 검색으로만 확인했어요. 공식 페이지를 직접 열어 보세요`);
 }
 
+// 한 곳을 장면으로 보여 주는 글
+function checkSpot(issue, errors) {
+  if ((issue.places || []).length !== 1) errors.push('장면으로 보여 주는 글(spot)에는 한 곳만 실어요');
+  if ((issue.scenes || []).length < 2) errors.push('장면이 두 장은 있어야 해요 (scenes)');
+  for (const [i, s] of (issue.scenes || []).entries()) if (!s.title || !s.photo) errors.push(`${i + 1}번째 장면에 제목이나 사진이 없어요. 그 안을 찍은 사진이 있는 것만 장면으로 만드세요`);
+  if (!issue.visit || !issue.visit.title || !issue.visit.photo) errors.push('가는 법 카드에 제목과 사진이 필요해요 (visit)');
+}
+
 // 피드에서 바로 옆에 놓이는 앞뒤 글
 function neighbours(issue, others) {
   const line = others.filter((o) => o.id !== issue.id && !o.hold);
@@ -119,7 +128,7 @@ function checkPhotos(issue, others, shots, errors, warnings) {
     if (!p) { errors.push(`${spot}: 사진첩에 없는 사진이에요 (${name})`); continue; }
     const bad = problem(p, where, Boolean(issue.sponsor));
     if (bad) errors.push(`${spot}: ${bad}`);
-    if (where === 'place' && p.kind !== 'place') errors.push(`${spot}: 장소 칸에는 그곳을 찍은 사진만 써요 (${name}). 없으면 빼면 이름이 크게 나와요`);
+    if (['place', 'scene'].includes(where) && p.kind !== 'place') errors.push(`${spot}: 장소 칸에는 그곳을 찍은 사진만 써요 (${name}). 없으면 빼면 이름이 크게 나와요`);
   }
   const cover = coverPhotos(issue);
   if (layoutOf(issue.cover) === 'full' && cover.some((n) => shots[n] && shots[n].width < FULL_WIDTH)) errors.push(`표지: 화면을 채우기엔 사진이 작아요 (${cover[0]}). cover.layout을 page로 바꾸거나 다른 사진을 고르세요`);
@@ -136,10 +145,10 @@ function check(issue, all = [], shots = null) {
   const warnings = [];
   const others = all.filter((i) => i.id !== issue.id);
 
-  if (!['places', 'guide'].includes(issue.kind)) errors.push(`kind는 places 또는 guide예요 (${issue.kind})`);
+  if (!['spot', 'places', 'guide'].includes(issue.kind)) errors.push(`kind는 spot, places, guide 가운데 하나예요 (${issue.kind})`);
   if (!plan.CATEGORIES[issue.category]) errors.push(`없는 분야예요 (${issue.category})`);
   if (!issue.cover || !issue.cover.title) errors.push('표지 제목이 없어요');
-  if (!issue.why || !issue.why.title || !(issue.why.body || []).length) errors.push('추천 이유가 없어요');
+  if (issue.kind !== 'spot' && (!issue.why || !issue.why.title || !(issue.why.body || []).length)) errors.push('추천 이유가 없어요');
   if (!issue.caption || !issue.caption.hook) errors.push('캡션 첫 줄이 없어요');
 
   if (issue.category !== 'intro') {
@@ -148,6 +157,7 @@ function check(issue, all = [], shots = null) {
   }
   if (issue.expires && issue.expires < issue.date) errors.push(`발행일에 이미 유효 기간이 지났어요 (${issue.expires})`);
 
+  if (issue.kind === 'spot') checkSpot(issue, errors);
   if (issue.kind === 'guide') {
     if (!(issue.steps || []).length) errors.push('활용법 글에는 단계가 필요해요');
     if (!issue.wrap || !issue.wrap.title) errors.push('활용법 글에는 정리 카드가 필요해요');
@@ -172,7 +182,7 @@ function check(issue, all = [], shots = null) {
   if (bigLine && !String(headline).split('\n').includes(bigLine)) errors.push(`cover.key "${bigLine}"는 표지 제목의 한 줄과 똑같아야 해요`);
 
   const teaser = (issue.cover || {}).next;
-  if (!teaser) warnings.push('표지에 둘째 장이 궁금해지는 한 줄이 없어요 (cover.next)');
+  if (!teaser && issue.kind === 'spot') { /* 표지 사진과 제목이 다음 장을 부른다 */ } else if (!teaser) warnings.push('표지에 둘째 장이 궁금해지는 한 줄이 없어요 (cover.next)');
   else if ([...teaser].length > NEXT_MAX) errors.push(`cover.next는 ${NEXT_MAX}자 안으로 적어요`);
 
   const text = readerText(issue).join('\n');
