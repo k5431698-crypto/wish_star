@@ -107,3 +107,18 @@ test('소개 글(intro)은 장소 없이 분위기 사진으로도 만들고, �
   assert.match(caption(hello, mood), /하나씩 골라/);
   assert.ok(used(hello).some((u) => u.name === 'door'));
 });
+
+test('소개 글은 긴 글(essay) 틀로 그리고, list는 이름과 설명을 나란히 놓는다', () => {
+  const i = clone(hello);
+  i.cover = { title: '저녁의\n서울', sub: '여는 글', layout: 'full', at: 'top', photo: 'room' };
+  i.scenes[0].list = [['보는 저녁', '전시와 공연을 다룹니다.']];
+  const mood = { ...album, room: { ...album.room, kind: 'mood' } };
+  assert.deepEqual(check(i, [i], mood).errors, []);
+  const list = cards(i, seen).map((c) => c.html);
+  assert.match(list[0], /class="card[^"]* opening/);
+  assert.match(story(i, seen), /opening tall/);
+  assert.match(list[0], /opening top/);
+  for (const h of list.slice(1)) assert.match(h, /essay/);
+  assert.match(list[1], /<dt>보는 저녁<\/dt><dd>전시와 공연을 다룹니다\.<\/dd>/);
+  assert.match(altTexts(i, mood)[1], /보는 저녁: 전시와 공연/);
+});

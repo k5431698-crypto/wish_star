@@ -223,3 +223,16 @@ dd b { font-weight: 800; }
 .spot .sum .key { font-size: 164px; }
 .spot .sum + dl { margin-top: 10px; gap: 6px; }
 .spot .sum ~ .share { margin-top: 18px; }
+
+/* 소개 글: 사진 위에 문단을 얹는다 */
+.essay .photo::after { inset: 0; background: linear-gradient(rgb(8 8 12 / 0) 18%, rgb(8 8 12 / .74) 52%, rgb(8 8 12 / .84)); }
+.essay .telling { padding: 0 76px 132px; }
+.essay h2 { font-size: 76px; line-height: 1.22; }
+.essay .lead { gap: 26px; margin-top: 36px; font-size: 38px; font-weight: 500; line-height: 1.62; }
+.spot .roll { grid-template-columns: 220px 1fr; gap: 24px 20px; margin-top: 38px; font-size: 36px; font-weight: 500; line-height: 1.5; }
+.spot .roll dt { font-weight: 800; color: #fff; }
+.roll dd { margin: 0; }
+.opening.top .telling { z-index: 2; display: flex; flex-direction: column; flex: 1; margin-top: 0; padding: 88px 76px 104px; }
+.opening.top .sub { margin-top: auto; }
+.opening.top .photo::before { content: ''; position: absolute; inset: 0 0 50%; background: linear-gradient(rgb(10 18 44 / .6), rgb(10 18 44 / .4) 55%, transparent); }
+.opening.top.tall .telling { padding-top: 260px; }
