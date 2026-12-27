@@ -230,12 +230,15 @@ function visit(issue, photos) {
   const v = issue.visit;
   const p = issue.places[0];
   const of = (f) => (p.card && p.card[f]) || p[f];
-  return scene(issue, 'visit', photos[v.photo], v.focus, `${heading(v.title)}${v.key ? `<p class="sum"><b class="key">${esc(v.key)}</b><span>${lines(of('price'))}</span></p>` : ''}<dl>${(v.key ? ['hours', 'where'] : ['price', 'hours', 'where']).map((f) => `<dd>${lines(of(f))}</dd>`).join('')}</dl>${memo(issue)}${issue.share ? shareLine(issue) : ''}`);
+  return scene(issue, 'visit', photos[v.photo], v.focus, `${heading(v.title)}${v.key ? `<p class="sum"><b class="key">${esc(v.key)}</b><span>${lines(of('price'))}</span></p>` : ''}<dl>${(v.key ? ['hours', 'where'] : ['price', 'hours', 'where']).map((f) => `<dd>${lines(of(f))}</dd>`).join('')}</dl>${memo(issue)}${v.teaser ? `<p class="share">${lines(v.teaser)}</p>` : issue.share ? shareLine(issue) : ''}`);
 }
 
 function spotCards(issue, photos) {
   const [first, last] = issue.kind === 'intro' ? [isOpening(issue) ? opening : cover, ['last', sceneCard(issue, photos, issue.visit, 'last')]] : [opening, ['visit', visit(issue, photos)]];
-  const list = [['cover', first(issue, photos)], ...issue.scenes.map((s) => ['scene', sceneCard(issue, photos, s)]), last];
+  const scenes = issue.scenes.map((s) => ['scene', sceneCard(issue, photos, s)]);
+  // visit.early면 가는 법을 둘째 장에 먼저 보여 준다
+  const rest = issue.visit.early ? [last, ...scenes] : [...scenes, last];
+  const list = [['cover', first(issue, photos)], ...rest];
   return list.map(([name, html], i) => ({ name: `${String(i + 1).padStart(2, '0')}-${name}`, html }));
 }
 
