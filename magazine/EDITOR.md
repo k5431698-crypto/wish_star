@@ -29,7 +29,7 @@
 
 | 칸 | 적는 것 |
 |---|---|
-| `scenes[]` | `title`(두 줄, 거기서 겪는 일), `body`(짧은 줄 둘), `photo`(그곳 안을 찍은 사진), `focus` |
+| `scenes[]` | `title`(두 줄, 거기서 겪는 일), `body`(배경 이야기가 담긴 짧은 문단 둘, `long: true`를 함께 적습니다. 2026-12-28 사용자 말: 너무 가벼워 보임), `photo`(그곳 안을 찍은 사진), `focus` |
 | `visit` | `title`, `key`, `photo`, `focus`. 가격, 시간, 위치는 `places[0].card`에서 가져옵니다 |
 | `cover` | `layout`은 `full`. `title`, `key`, `sub`(장소 이름과 여는 때). `next`는 없어도 됩니다 |
 

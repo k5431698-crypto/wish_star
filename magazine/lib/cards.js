@@ -218,12 +218,12 @@ function bigTitle(c) {
 
 function opening(issue, photos, { h = H, tall } = {}) {
   const c = issue.cover;
-  return scene(issue, `opening${tall ? ' tall' : ''}${c.at === 'top' ? ' top' : ''}`, photos[c.photo], (tall && c.tallFocus) || c.focus, `${bigTitle(c)}<p class="sub">${lines(c.sub)}</p>`, { h });
+  return scene(issue, `opening${tall ? ' tall' : ''}${c.at === 'top' ? ' top' : ''}`, photos[c.photo], (tall && c.tallFocus) || c.focus, `${bigTitle(c)}${c.sub ? `<p class="sub">${lines(c.sub)}</p>` : ''}`, { h });
 }
 
 const roll = (list) => (list ? `<dl class="roll">${list.map(([name, text]) => `<dt>${esc(name)}</dt><dd>${lines(text)}</dd>`).join('')}</dl>` : '');
 // 소개 글은 문단이 길어서 글자를 줄이고 사진을 더 어둡게 덮는다
-const sceneCard = (issue, photos, s, name = 'scene') => scene(issue, issue.kind === 'intro' ? `${name} essay` : name, photos[s.photo], s.focus, `${heading(s.title)}${paragraphs(s.body || [])}${roll(s.list)}${name === 'last' ? memo(issue) : ''}`);
+const sceneCard = (issue, photos, s, name = 'scene') => scene(issue, issue.kind === 'intro' || s.long ? `${name} essay` : name, photos[s.photo], s.focus, `${heading(s.title)}${paragraphs(s.body || [])}${roll(s.list)}${name === 'last' ? memo(issue) : ''}`);
 
 // 가격, 시간, 위치는 마지막 장에만 작게 적는다
 function visit(issue, photos) {
