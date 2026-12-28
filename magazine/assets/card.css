@@ -178,12 +178,12 @@ dd b { font-weight: 800; }
 .share { margin: 28px 0 14px; font-size: 38px; font-weight: 800; line-height: 1.4; letter-spacing: -.02em; }
 
 /* 계정 이름. 바탕의 글자색을 연하게 쓰고, 사진 위에서는 흰 글자로 조금 진하게 쓴다 */
-.at { font-style: normal; font-weight: 700; font-size: 22px; line-height: 1; letter-spacing: -.01em; opacity: .22; }
+.at { font-style: normal; font-weight: 700; font-size: 22px; line-height: 1; letter-spacing: -.01em; opacity: .18; }
 .card { position: relative; }
 .card > .at { position: absolute; right: 44px; bottom: 30px; z-index: 5; }
 .card.tall > .at { right: 52px; bottom: 90px; }
-.full > .at, .bleed .at { color: #fff; opacity: .28; text-shadow: 0 0 8px rgb(0 0 0 / .4); }
-.bleed .times + footer .at { color: #111; opacity: .22; text-shadow: none; }
+.full > .at, .bleed .at { color: #fff; opacity: .22; text-shadow: 0 0 8px rgb(0 0 0 / .4); }
+.bleed .times + footer .at { color: #111; opacity: .18; text-shadow: none; }
 /* 밝은 사진을 표지에 쓸 때 cover.dim만큼 사진만 고르게 어둡게 한다 */
 .full .words::before { content: ''; position: absolute; inset: 0; background: rgb(10 12 30 / var(--dim, 0)); box-shadow: 0 0 0 2000px rgb(10 12 30 / var(--dim, 0)); z-index: -1; }
 .full .words { z-index: 0; }
@@ -213,7 +213,7 @@ dd b { font-weight: 800; }
 .spot .lead { margin-top: 24px; gap: 4px; font-weight: 600; }
 .spot dl { display: grid; gap: 14px; margin-top: 28px; font-size: 40px; font-weight: 600; line-height: 1.4; }
 .spot .share { margin: 26px 0 0; font-size: 36px; }
-.spot > .at { color: #fff; opacity: .28; text-shadow: 0 0 8px rgb(0 0 0 / .4); }
+.spot > .at { color: #fff; opacity: .22; text-shadow: 0 0 8px rgb(0 0 0 / .4); }
 .spot.tall .telling { padding-bottom: 420px; }
 .spot .key { display: block; width: fit-content; font-family: 'Gothic A1', 'Wanted Sans', sans-serif; font-weight: 900; letter-spacing: -.06em; line-height: 1; color: var(--ink); }
 .spot .keyed span { display: block; font-size: 112px; line-height: 1.12; }
