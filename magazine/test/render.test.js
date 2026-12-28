@@ -146,12 +146,12 @@ test('사진 칸은 어느 안쪽 카드에서나 같은 높이에서 시작하�
 });
 
 test('카드의 글씨는 폰에서 읽히는 크기다', async (t) => {
-  // 1080px 카드는 폰에서 3분의 1쯤으로 보인다. 30px보다 작으면 11포인트가 안 된다
+  // 1080px 카드는 폰에서 3분의 1쯤으로 보인다. 30px보다 작으면 11포인트가 안 된다. 서명(.at)만 예외로 작게 둔다(2026-12-28 사용자 말)
   const table = { title: '회차', note: '하루 두 번', head: ['회차', '시간'], rows: [['1회', '19:00']] };
   const post = issue({ why: { title: '가 보면\n문 닫을 시간', body: ['짧아요.'] }, places: [place({ photo: 'a' }), place({ name: '다라 미술관', short: '다라' })], table });
   for (const card of cards(post, shots)) {
     const { page } = await open(t, card.html);
-    const small = await page.$$eval('.card *', (all) => all.filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()))
+    const small = await page.$$eval('.card *', (all) => all.filter((el) => !el.matches('.at') && [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()))
       .map((el) => [el.textContent.trim().slice(0, 12), parseFloat(getComputedStyle(el).fontSize)]).filter(([, size]) => size < 30));
     assert.deepStrictEqual(small, [], card.name);
   }
