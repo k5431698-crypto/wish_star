@@ -23,7 +23,7 @@ function deskPost(issue, files, all = [issue], shots = {}) {
     sponsor: issue.sponsor ? issue.sponsor.name : null,
     tone: colours(issue, shots),
     images: files.filter((f) => f !== 'story.jpg').map(at),
-    story: at('story.jpg'),
+    story: issue.story === false ? null : at('story.jpg'), // story: false면 스토리 그림을 편집실에 올리지 않는다
     alts: altTexts(issue, shots),
     caption: caption(issue, shots),
     facts: (issue.places || []).map((p) => ({
@@ -46,7 +46,7 @@ function deskPost(issue, files, all = [issue], shots = {}) {
 // photos는 { list 지금 사진첩, known 편집실에서 받은 사진첩 }. 달라진 것만 올린다.
 function bundle(all, today, ids = all.map((i) => i.id), { list = {}, known = list } = {}) {
   const edge = addDays(today, -KEEP);
-  const names = (i) => [...cards(i).map((c) => `${c.name}.jpg`), 'story.jpg'];
+  const names = (i) => [...cards(i).map((c) => `${c.name}.jpg`), ...(i.story === false ? [] : ['story.jpg'])];
   const paths = (i) => names(i).map((f) => `img/${i.id}/${f}`);
   const fresh = all.filter((i) => i.date >= edge);
   const past = all.filter((i) => i.date < edge);

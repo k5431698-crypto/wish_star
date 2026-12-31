@@ -223,7 +223,7 @@ function opening(issue, photos, { h = H, tall } = {}) {
 
 const roll = (list) => (list ? `<dl class="roll">${list.map(([name, text]) => `<dt>${esc(name)}</dt><dd>${lines(text)}</dd>`).join('')}</dl>` : '');
 // 소개 글은 문단이 길어서 글자를 줄이고 사진을 더 어둡게 덮는다
-const sceneCard = (issue, photos, s, name = 'scene') => scene(issue, issue.kind === 'intro' || s.long ? `${name} essay` : name, photos[s.photo], s.focus, `${heading(s.title)}${paragraphs(s.body || [])}${roll(s.list)}${name === 'last' ? memo(issue) : ''}`);
+const sceneCard = (issue, photos, s, name = 'scene') => scene(issue, issue.kind === 'intro' || s.long ? `${name} essay` : name, photos[s.photo], s.focus, `${heading(s.title)}${paragraphs(s.body || [])}${roll(s.list)}${name === 'last' ? memo(issue) : ''}${s.end ? shareLine(issue) : ''}`); // end: true는 글을 맺는 장. 보내 달라는 한 줄을 붙인다
 
 // 가격, 시간, 위치는 마지막 장에만 작게 적는다
 function visit(issue, photos) {
